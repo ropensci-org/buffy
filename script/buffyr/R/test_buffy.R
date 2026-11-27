@@ -20,15 +20,17 @@
 #'
 #' @return Invisibly, a `buffy_test` object.
 #' @export
-test_buffy <- function(airtable = TRUE,
-                       team_commands = FALSE,
-                       repo = "ropenscilabs/statistical-software-review",
-                       package_repo = "ropensci/riem",
-                       issue = NULL,
-                       reply_timeout = 120,
-                       pkgcheck_timeout = 3600,
-                       keep_open = FALSE,
-                       force_failure = character()) {
+test_buffy <- function(
+  airtable = FALSE,
+  team_commands = FALSE,
+  repo = "ropenscilabs/statistical-software-review",
+  package_repo = "ropensci/riem",
+  issue = NULL,
+  reply_timeout = 120,
+  pkgcheck_timeout = 3600,
+  keep_open = FALSE,
+  force_failure = character()
+) {
   context <- list(
     airtable = airtable,
     team_commands = team_commands,
@@ -46,7 +48,11 @@ test_buffy <- function(airtable = TRUE,
   )
   check_prerequisites(context$user, repo, airtable)
   snapshot <- if (airtable) snapshot_airtable(context)
-  context <- if (is.null(issue)) open_submission(context) else use_existing_issue(context, issue)
+  context <- if (is.null(issue)) {
+    open_submission(context)
+  } else {
+    use_existing_issue(context, issue)
+  }
 
   steps <- buffy_steps(context, snapshot)
   results <- list()
@@ -75,7 +81,11 @@ test_buffy <- function(airtable = TRUE,
     list(
       context = context,
       results = purrr::list_rbind(results),
-      airtable_records = purrr::list_rbind(purrr::map(results, attr, "airtable_records")),
+      airtable_records = purrr::list_rbind(purrr::map(
+        results,
+        attr,
+        "airtable_records"
+      )),
       airtable_snapshot = snapshot,
       stopped_after_help = stopped_after_help,
       aborted = aborted
@@ -89,9 +99,13 @@ test_buffy <- function(airtable = TRUE,
     close_issue(context)
   }
   if (test_passed(test)) {
-    cli::cli_alert_success("Buffy smoke test passed. Report: {.url {test$report_url}}")
+    cli::cli_alert_success(
+      "Buffy smoke test passed. Report: {.url {test$report_url}}"
+    )
   } else {
-    cli::cli_alert_danger("Buffy smoke test failed. Report: {.url {test$report_url}}")
+    cli::cli_alert_danger(
+      "Buffy smoke test failed. Report: {.url {test$report_url}}"
+    )
   }
   invisible(test)
 }
@@ -103,7 +117,9 @@ test_passed <- function(test) {
 #' @export
 print.buffy_test <- function(x, ...) {
   status <- x$results$status
-  cli::cli_text("{.strong Buffy smoke test} {if (test_passed(x)) 'passed' else 'failed'}")
+  cli::cli_text(
+    "{.strong Buffy smoke test} {if (test_passed(x)) 'passed' else 'failed'}"
+  )
   cli::cli_bullets(c(
     "*" = "Issue: {.url {x$context$issue_url}}",
     "*" = "{sum(status == 'PASS')} passed, {sum(is_failure(status))} failed, {sum(startsWith(status, 'SKIPPED'))} skipped",
