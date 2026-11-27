@@ -1,18 +1,16 @@
-write_report <- function(test) {
+post_report <- function(test) {
   results <- test$results %||% data.frame(
     step = character(), check = character(), expected = character(), status = character(),
     seconds = numeric(), link = character(), last_reply = character()
   )
-  writeLines(
-    c(
-      report_header(test, results),
-      report_steps(results),
-      report_failures(results),
-      report_pkgcheck(results),
-      report_airtable(test)
-    ),
-    test$context$report
+  body <- c(
+    report_header(test, results),
+    report_steps(results),
+    report_failures(results),
+    report_pkgcheck(results),
+    report_airtable(test)
   )
+  post_comment(test$context, paste(body, collapse = "\n"))$url
 }
 
 markdown_cell <- function(x) {
@@ -67,7 +65,7 @@ report_steps <- function(results) {
     "| Step | Command / check | Expected | Status | Time (s) | Link |",
     "|---|---|---|---|---|---|",
     sprintf(
-      "| `%s` | %s | %s | %s | %s | %s |",
+      "| `%s` | `%s` | %s | %s | %s | %s |",
       results$step, markdown_cell(results$check), expected, status, results$seconds, link
     ),
     ""
@@ -83,7 +81,7 @@ report_failures <- function(results) {
     c(
       sprintf("### `%s`: %s", step, status),
       "",
-      sprintf("Command or check: %s", check),
+      sprintf("Command or check: `%s`", check),
       "",
       sprintf("Expected: `%s`", markdown_cell(expected)),
       "",

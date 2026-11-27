@@ -5,14 +5,13 @@
 \title{Run the bot smoke test}
 \usage{
 test_buffy(
-  airtable = TRUE,
+  airtable = FALSE,
   team_commands = FALSE,
   repo = "ropenscilabs/statistical-software-review",
   package_repo = "ropensci/riem",
   issue = NULL,
   reply_timeout = 120,
   pkgcheck_timeout = 3600,
-  report = sprintf("buffy-report-\%s.md", format(Sys.time(), "\%Y-\%m-\%d-\%H\%M\%S")),
   keep_open = FALSE,
   force_failure = character()
 )
@@ -34,8 +33,6 @@ then tries to delete.}
 
 \item{pkgcheck_timeout}{Seconds to wait for pkgcheck results.}
 
-\item{report}{Path of the markdown report.}
-
 \item{keep_open}{Leave the issue open.}
 
 \item{force_failure}{Step IDs to fail on purpose, to check failure reporting.}
@@ -46,7 +43,7 @@ Invisibly, a \code{buffy_test} object.
 \description{
 Opens a submission issue in the test repository, runs the bot cheatsheet
 commands, waits for the replies, cleans up Airtable after each step that
-writes to it, closes the issue and writes a markdown report.
+writes to it, posts a markdown report to the issue and closes it.
 Stops right after \code{help} if the bot doesn't answer.
 Run \code{\link[=buffy_test_sitrep]{buffy_test_sitrep()}} first to check your setup.
 }

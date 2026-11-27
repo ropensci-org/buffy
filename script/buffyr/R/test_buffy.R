@@ -2,7 +2,7 @@
 #'
 #' Opens a submission issue in the test repository, runs the bot cheatsheet
 #' commands, waits for the replies, cleans up Airtable after each step that
-#' writes to it, closes the issue and writes a markdown report.
+#' writes to it, posts a markdown report to the issue and closes it.
 #' Stops right after `help` if the bot doesn't answer.
 #' Run [buffy_test_sitrep()] first to check your setup.
 #'
@@ -15,7 +15,6 @@
 #' @param issue Number of an existing issue to reuse instead of opening one.
 #' @param reply_timeout Seconds to wait for each bot reply.
 #' @param pkgcheck_timeout Seconds to wait for pkgcheck results.
-#' @param report Path of the markdown report.
 #' @param keep_open Leave the issue open.
 #' @param force_failure Step IDs to fail on purpose, to check failure reporting.
 #'
@@ -28,7 +27,6 @@ test_buffy <- function(airtable = TRUE,
                        issue = NULL,
                        reply_timeout = 120,
                        pkgcheck_timeout = 3600,
-                       report = sprintf("buffy-report-%s.md", format(Sys.time(), "%Y-%m-%d-%H%M%S")),
                        keep_open = FALSE,
                        force_failure = character()) {
   context <- list(
@@ -40,7 +38,6 @@ test_buffy <- function(airtable = TRUE,
     package_url = paste0("https://github.com/", package_repo),
     reply_timeout = reply_timeout,
     pkgcheck_timeout = pkgcheck_timeout,
-    report = report,
     keep_open = keep_open,
     force_failure = force_failure,
     poll_interval = 10,
@@ -86,15 +83,15 @@ test_buffy <- function(airtable = TRUE,
     class = "buffy_test"
   )
 
+  test$report_url <- post_report(test)
   if (!keep_open && !is_closed(get_issue(context))) {
     cli::cli_alert("Closing {.url {context$issue_url}}")
     close_issue(context)
   }
-  write_report(test)
   if (test_passed(test)) {
-    cli::cli_alert_success("Buffy smoke test passed. Report: {.file {report}}")
+    cli::cli_alert_success("Buffy smoke test passed. Report: {.url {test$report_url}}")
   } else {
-    cli::cli_alert_danger("Buffy smoke test failed. Report: {.file {report}}")
+    cli::cli_alert_danger("Buffy smoke test failed. Report: {.url {test$report_url}}")
   }
   invisible(test)
 }
@@ -110,7 +107,7 @@ print.buffy_test <- function(x, ...) {
   cli::cli_bullets(c(
     "*" = "Issue: {.url {x$context$issue_url}}",
     "*" = "{sum(status == 'PASS')} passed, {sum(is_failure(status))} failed, {sum(startsWith(status, 'SKIPPED'))} skipped",
-    "*" = "Report: {.file {x$context$report}}"
+    "*" = "Report: {.url {x$report_url}}"
   ))
   invisible(x)
 }

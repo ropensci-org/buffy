@@ -10,7 +10,7 @@ It:
 2. posts `help`, and stops if the bot doesn't answer;
 3. runs each command (you are author, editor and reviewer) and waits for the reply;
 4. checks the pkgcheck results at the end;
-5. closes the issue, cleans up Airtable, and writes a markdown report.
+5. cleans up Airtable, posts a markdown report to the issue, and closes it.
 
 A run takes 20 to 30 minutes, longer if pkgcheck is slow.
 
@@ -45,7 +45,7 @@ library(buffyr)
 buffy_test_sitrep()  # check your setup first
 run <- test_buffy()
 run <- test_buffy(airtable = FALSE)
-run <- test_buffy(report = "my-report.md", keep_open = TRUE)
+run <- test_buffy(keep_open = TRUE)
 ```
 
 See `?test_buffy` for all arguments.
