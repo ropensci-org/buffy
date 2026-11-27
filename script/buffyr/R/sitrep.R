@@ -15,6 +15,9 @@ buffy_test_sitrep <- function(repo = "ropenscilabs/statistical-software-review",
 }
 
 check_prerequisites <- function(user, repo, airtable) {
+  if (identical(tolower(repo), "ropensci/software-review")) {
+    cli::cli_abort("{.val {repo}} is the production repository: never test there.")
+  }
   if (identical(user, bot_login)) {
     cli::cli_abort("You are logged in as {.val {bot_login}}, whose commands are ignored. Log in as yourself.")
   }
