@@ -10,7 +10,7 @@ It:
 2. posts `help`, and stops if the bot doesn't answer;
 3. runs each command (you are author, editor and reviewer) and waits for the reply;
 4. checks the pkgcheck results at the end;
-5. cleans up Airtable, posts a markdown report to the issue, and closes it.
+5. cleans up Airtable (if `airtable = TRUE`), posts a markdown report to the issue, and closes it.
 
 A run takes 20 to 30 minutes, longer if pkgcheck is slow.
 
