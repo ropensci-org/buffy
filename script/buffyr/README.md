@@ -46,7 +46,7 @@ Run from the buffy repository, so the report records the buffy commit.
 library(buffyr)
 buffy_test_sitrep()  # check your setup first
 run <- test_buffy()
-run <- test_buffy(airtable = FALSE)
+run <- test_buffy(airtable = TRUE)
 run <- test_buffy(keep_open = TRUE)
 ```
 
