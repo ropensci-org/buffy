@@ -1,6 +1,18 @@
 check_airtable_access <- function() {
   local_airtable_token()
-  airtabler::air_select(airtable_base_id(), "reviewers-prod", maxRecord = 1, pageSize = 1)
+  tryCatch(
+    airtabler::air_select(airtable_base_id(), "reviewers-prod", maxRecord = 1, pageSize = 1),
+    error = function(e) {
+      cli::cli_abort(
+        c(
+          "Could not read the Airtable {.val reviewers-prod} table.",
+          i = "Check that keyring entry {.val AIRTABLE_ID} is the base ID (starts with {.val app}) and that your {.val AIRTABLE_API_KEY} token has access to that base.",
+          i = "Or skip Airtable with {.code airtable = FALSE}."
+        ),
+        parent = e
+      )
+    }
+  )
   cli::cli_alert_success("Airtable: keyring entries found and read access works.")
   invisible(TRUE)
 }
