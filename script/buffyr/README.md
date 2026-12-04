@@ -58,7 +58,7 @@ See `?test_buffy` for all arguments.
   `test_buffy()` snapshots your rows first.
   After each step that writes to Airtable, it deletes what the step created and restores your `current_assignment`.
 - **ping editors**: roreviewapi only emails admins for the test repository.
-- **`team_commands = TRUE`**: `invite me to` and `approve` create a `ropensci/riem-smoke-test` team and add you to it.
+- **Team commands**: If `team_commands = TRUE`, `invite me to` and `approve` create a `ropensci/riem-smoke-test` team and add you to it.
   The run tries to delete it (needs org owner rights).
   Otherwise the issue is closed with `out of scope`.
 - **Reminders**: `put on hold` and adding a reviewer schedule reminders on the closed issue.
