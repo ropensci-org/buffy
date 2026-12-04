@@ -38,6 +38,8 @@ The token needs `data.records:read` and `data.records:write` on the rOpenSci bas
 ## Usage
 
 First [take a snapshot of the Airtable base](https://support.airtable.com/docs/taking-and-restoring-base-snapshots), so you can restore it if the cleanup goes wrong.
+Also generate a fresh backup through the Actions tab of the private GitHub repository listed from whereiseverything.
+
 Run from the buffy repository, so the report records the buffy commit.
 
 ```r
