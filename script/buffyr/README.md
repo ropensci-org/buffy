@@ -65,6 +65,8 @@ See `?test_buffy` for all arguments.
 
 ## Report
 
+[Example](https://github.com/ropenscilabs/statistical-software-review/issues/38).
+
 Contains: a header (result, time, who, issue, buffy commit, options), a table of steps, the bot's last reply for each failure, pkgcheck timings, and the Airtable cleanup.
 `TIMEOUT (pkgcheck)` usually means roreviewapi is slow, not that buffy is broken.
 
