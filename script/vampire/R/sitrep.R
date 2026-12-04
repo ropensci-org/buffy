@@ -10,7 +10,7 @@
 #' @export
 buffy_test_sitrep <- function(repo = "ropenscilabs/statistical-software-review", airtable = TRUE) {
   usethis::git_sitrep(tool = "github", scope = "user")
-  cli::cli_h2("buffyr")
+  cli::cli_h2("vampire")
   check_prerequisites(gh::gh("/user")$login, repo, airtable)
 }
 

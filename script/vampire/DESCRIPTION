@@ -1,4 +1,4 @@
-Package: buffyr
+Package: vampire
 Title: Smoke Tests for the rOpenSci Review Bot
 Version: 0.0.1
 Authors@R:

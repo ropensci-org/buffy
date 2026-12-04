@@ -1,4 +1,4 @@
-# buffyr
+# vampire
 
 Smoke test for the rOpenSci review bot.
 `test_buffy()` checks that the [bot cheatsheet](https://github.com/ropensci/dev_guide/blob/main/bot_cheatsheet.Rmd) commands still work.
@@ -19,7 +19,7 @@ A run takes 20 to 30 minutes, longer if pkgcheck is slow.
 From the buffy repository:
 
 ```r
-pak::local_install("script/buffyr")
+pak::local_install("script/vampire")
 ```
 
 You need a GitHub token that {gh} can find: see `usethis::gh_token_help()`.
@@ -43,7 +43,7 @@ Also generate a fresh backup through the Actions tab of the private GitHub repos
 Run from the buffy repository, so the report records the buffy commit.
 
 ```r
-library(buffyr)
+library(vampire)
 buffy_test_sitrep()  # check your setup first
 run <- test_buffy()
 run <- test_buffy(airtable = TRUE)
