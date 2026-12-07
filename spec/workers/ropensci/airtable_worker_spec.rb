@@ -460,8 +460,36 @@ describe Ropensci::AirtableWorker do
 
       it "should not create an entry if it already exists" do
         @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
-        expect(slack_invites_table).to receive(:all).with(filter: "AND({package} = 'TestPackage', LOWER({github}) = 'https://github.com/author1')").and_return([double])
+        existing_invite = { "email" => "old@autho.rs" }
+        expect(slack_invites_table).to receive(:all).with(filter: "AND({package} = 'TestPackage', LOWER({github}) = 'https://github.com/author1')").and_return([existing_invite])
         expect(slack_invites_table).to_not receive(:create)
+        expect(@worker).to_not receive(:respond)
+        @worker.slack_invites
+        expect(existing_invite["email"]).to eq("old@autho.rs")
+      end
+
+      it "should add the email to an existing entry without one" do
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        existing_invite = double("existing_invite")
+        allow(existing_invite).to receive(:[]).with("email").and_return(nil)
+        allow(slack_invites_table).to receive(:all).and_return([existing_invite])
+        expect(existing_invite).to receive(:[]=).with("email", "one@autho.rs")
+        expect(existing_invite).to receive(:save)
+        expect(slack_invites_table).to_not receive(:create)
+        expected_comment = "The following people will soon receive an invitation to the rOpenSci Slack workspace: Author One (author1).\nInvites are sent about weekly, most often on Fridays.\n\n" +
+                           "More about the rOpenSci community: https://contributing.ropensci.org\n"
+        expect(@worker).to receive(:respond).with(expected_comment)
+        @worker.slack_invites
+      end
+
+      it "should leave an existing entry without email alone if no email is found" do
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        author1.email = nil
+        existing_invite = double("existing_invite")
+        allow(existing_invite).to receive(:[]).with("email").and_return("")
+        allow(slack_invites_table).to receive(:all).and_return([existing_invite])
+        allow(@worker).to receive(:email_and_matched_name_from_r_universe).and_return([nil, nil])
+        expect(existing_invite).to_not receive(:save)
         expect(@worker).to_not receive(:respond)
         @worker.slack_invites
       end
@@ -563,6 +591,18 @@ describe Ropensci::AirtableWorker do
         expect(slack_invites_table).to receive(:create).with(hash_including(email: "maintainer@example.com"))
         @worker.slack_invites
         expect(a_request(:get, r_universe_url)).to have_been_made.twice
+      end
+
+      it "should record the matched name when adding an email to an existing entry" do
+        allow(@worker).to receive(:get_user).with("other1").and_return(OpenStruct.new(login: "other1", name: "Buffy Reviewbot", email: nil))
+        stub_r_universe_success
+        set_slack_invites_params(author_others: ["other1"])
+        existing_invite = { "email" => nil }
+        allow(existing_invite).to receive(:save)
+        allow(slack_invites_table).to receive(:all).and_return([existing_invite])
+        expect(slack_invites_table).to_not receive(:create)
+        @worker.slack_invites
+        expect(existing_invite).to eq("email" => "other@example.com", "name-for-email-beware" => "Reviewbot, Büffy")
       end
 
       it "should use the reviewers-prod email for reviewers" do

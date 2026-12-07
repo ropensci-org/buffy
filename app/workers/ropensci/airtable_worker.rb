@@ -174,22 +174,22 @@ module Ropensci
       people_and_roles = [[author, "author1"]] +
                          reviewers.uniq.map { |reviewer| [reviewer, "reviewer"] } +
                          author_others.uniq.map { |other| [other, "author-others"] }
-      # Kept outside the loop so invites created before a failure are still announced
-      created_invites = []
+      # Kept outside the loop so invites saved before a failure are still announced
+      invites_to_announce = []
       airtable_failed = false
       begin
         people_and_roles.each do |gh_user, role|
           # gh_user is nil if GitHub can't find the login
-          created_invite = gh_user && create_slack_invite_unless_exists(gh_user, role)
-          created_invites << created_invite if created_invite
+          invite_to_announce = gh_user && create_or_complete_slack_invite(gh_user, role)
+          invites_to_announce << invite_to_announce if invite_to_announce
         end
       rescue Airrecord::Error, Faraday::Error => e
         logger.warn("slack-invites update failed for #{params.package_name}: #{e.message}")
         airtable_failed = true
       end
-      return if created_invites.empty? && !airtable_failed
+      return if invites_to_announce.empty? && !airtable_failed
 
-      invited_with_email, invited_without_email = created_invites.partition { |_gh_user, email| email }
+      invited_with_email, invited_without_email = invites_to_announce.partition { |_gh_user, email| email }
       names_with_email = invited_with_email.map { |gh_user, _email| name_and_login_without_mention(gh_user) }.join(", ")
       mentions_without_email = invited_without_email.map { |gh_user, _email| "@#{gh_user.login}" }.join(" ")
       respond_template "slack_invites.md",
@@ -261,32 +261,42 @@ module Ropensci
       @airtable_author_responses_table ||= Airrecord.table(airtable_config[:api_key], airtable_config[:base_id], "author-responses")
     end
 
-    # Returns [gh_user, email] if a row was created, nil if it already existed
-    def create_slack_invite_unless_exists(gh_user, role)
+    # Returns [gh_user, email] if a row was created or got an email, nil otherwise
+    def create_or_complete_slack_invite(gh_user, role)
       github_url = "https://github.com/#{gh_user.login}"
       existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{params.package_name}', LOWER({github}) = '#{github_url.downcase}')").first
-      return nil if existing_invite
+      return nil if existing_invite && !blank_text?(existing_invite["email"])
 
-      email = gh_user.email
-      matched_name = nil
-      if blank_text?(email)
-        if role == "reviewer"
-          email = email_from_airtable_reviewers(gh_user.login)
-        else
-          email, matched_name = email_and_matched_name_from_r_universe(gh_user)
-        end
+      email, matched_name = email_and_matched_name(gh_user, role)
+      if existing_invite
+        return nil unless email
+
+        existing_invite["email"] = email
+        existing_invite["name-for-email-beware"] = matched_name if matched_name
+        existing_invite.save
+      else
+        invite_fields = { package: params.package_name,
+                          name: name_or_github_login(gh_user),
+                          email: email,
+                          github: github_url,
+                          date: Time.now.strftime("%Y-%m-%d"),
+                          role: role }
+        invite_fields["name-for-email-beware"] = matched_name if matched_name
+        airtable_slack_invites.create(invite_fields)
       end
-      email = nil if blank_text?(email)
-
-      invite_fields = { package: params.package_name,
-                        name: name_or_github_login(gh_user),
-                        email: email,
-                        github: github_url,
-                        date: Time.now.strftime("%Y-%m-%d"),
-                        role: role }
-      invite_fields["name-for-email-beware"] = matched_name if matched_name
-      airtable_slack_invites.create(invite_fields)
       [gh_user, email]
+    end
+
+    # Returns [email, matched_name]; email is nil if not found
+    def email_and_matched_name(gh_user, role)
+      return [gh_user.email, nil] unless blank_text?(gh_user.email)
+
+      email, matched_name = if role == "reviewer"
+                              [email_from_airtable_reviewers(gh_user.login), nil]
+                            else
+                              email_and_matched_name_from_r_universe(gh_user)
+                            end
+      blank_text?(email) ? [nil, nil] : [email, matched_name]
     end
 
     def email_from_airtable_reviewers(login)
