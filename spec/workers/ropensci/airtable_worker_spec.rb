@@ -460,7 +460,7 @@ describe Ropensci::AirtableWorker do
 
       it "should not create an entry if it already exists" do
         @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
-        expect(slack_invites_table).to receive(:all).with(filter: "AND({package} = 'TestPackage', {github} = 'https://github.com/author1')").and_return([double])
+        expect(slack_invites_table).to receive(:all).with(filter: "AND({package} = 'TestPackage', LOWER({github}) = 'https://github.com/author1')").and_return([double])
         expect(slack_invites_table).to_not receive(:create)
         expect(@worker).to_not receive(:respond)
         @worker.slack_invites
@@ -560,7 +560,7 @@ describe Ropensci::AirtableWorker do
         allow(Airrecord).to receive(:table).with("ABC", "123", "reviewers-prod").and_return(reviewers_table)
         allow(@worker).to receive(:get_user).with("rev1").and_return(OpenStruct.new(login: "rev1", name: "Reviewer One", email: nil))
         set_slack_invites_params(reviewers: ["rev1"])
-        expect(reviewers_table).to receive(:all).with(filter: "{github} = 'rev1'").and_return([{ "email" => "rev@example.com" }])
+        expect(reviewers_table).to receive(:all).with(filter: "LOWER({github}) = 'rev1'").and_return([{ "email" => "rev@example.com" }])
         expect(slack_invites_table).to receive(:create).with(hash_including(email: "rev@example.com"))
         @worker.slack_invites
       end

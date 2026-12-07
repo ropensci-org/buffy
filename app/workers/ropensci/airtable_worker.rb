@@ -253,7 +253,7 @@ module Ropensci
     # Returns [gh_user, email] if a row was created, nil if it already existed
     def create_slack_invite_unless_exists(gh_user, role)
       github_url = "https://github.com/#{gh_user.login}"
-      existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{params.package_name}', {github} = '#{github_url}')").first
+      existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{params.package_name}', LOWER({github}) = '#{github_url.downcase}')").first
       return nil if existing_invite
 
       email = gh_user.email
@@ -279,7 +279,7 @@ module Ropensci
     end
 
     def email_from_airtable_reviewers(login)
-      reviewer_entry = airtable_revs.all(filter: "{github} = '#{login}'").first
+      reviewer_entry = airtable_revs.all(filter: "LOWER({github}) = '#{login.downcase}'").first
       reviewer_entry && reviewer_entry["email"]
     end
 
