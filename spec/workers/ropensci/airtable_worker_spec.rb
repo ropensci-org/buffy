@@ -561,6 +561,16 @@ describe Ropensci::AirtableWorker do
         @worker.slack_invites
       end
 
+      it "should use the email of the r-universe author with the most similar name" do
+        r_universe_metadata["_authors"] = [{ "name" => "Anna Li", "email" => "li@example.com" },
+                                           { "name" => "Anna Lu", "email" => "lu@example.com" }]
+        allow(@worker).to receive(:get_user).with("other1").and_return(OpenStruct.new(login: "other1", name: "Anna Lu", email: nil))
+        stub_r_universe_success
+        set_slack_invites_params(author_others: ["other1"])
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: "lu@example.com", "name-for-email-beware" => "Anna Lu"))
+        @worker.slack_invites
+      end
+
       it "should leave the email empty and ping the person if no name is similar" do
         allow(@worker).to receive(:get_user).with("other1").and_return(OpenStruct.new(login: "other1", name: "Completely Different", email: nil))
         stub_r_universe_success

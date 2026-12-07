@@ -320,11 +320,13 @@ module Ropensci
       people_with_email = (Array(package_metadata["_authors"]) + [maintainer]).reject do |person|
         blank_text?(person["email"]) || blank_text?(person["name"])
       end
-      matching_person = people_with_email.find do |person|
-        name_similarity = DidYouMean::JaroWinkler.distance(normalized_github_name, normalize_person_name(person["name"]))
-        name_similarity >= MIN_NAME_SIMILARITY_FOR_EMAIL
+      people_and_similarities = people_with_email.map do |person|
+        [person, DidYouMean::JaroWinkler.distance(normalized_github_name, normalize_person_name(person["name"]))]
       end
-      matching_person ? [matching_person["email"], matching_person["name"]] : [nil, nil]
+      closest_person, closest_similarity = people_and_similarities.max_by { |_person, similarity| similarity }
+      return [nil, nil] unless closest_person && closest_similarity >= MIN_NAME_SIMILARITY_FOR_EMAIL
+
+      [closest_person["email"], closest_person["name"]]
     end
 
     def r_universe_package_metadata
