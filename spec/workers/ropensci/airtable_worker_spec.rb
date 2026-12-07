@@ -468,6 +468,12 @@ describe Ropensci::AirtableWorker do
         expect(existing_invite["email"]).to eq("old@autho.rs")
       end
 
+      it "should escape quotes and backslashes in the package name" do
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "it's a \\ title"})
+        expect(slack_invites_table).to receive(:all).with(filter: "AND({package} = 'it\\'s a \\\\ title', LOWER({github}) = 'https://github.com/author1')").and_return([])
+        @worker.slack_invites
+      end
+
       it "should add the email to an existing entry without one" do
         @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
         existing_invite = double("existing_invite")

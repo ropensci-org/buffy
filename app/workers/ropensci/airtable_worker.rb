@@ -102,7 +102,7 @@ module Ropensci
       reviewer = user_login(params.reviewer.to_s)
       review_entry = airtable_reviews.all(filter: "AND({github} = '#{reviewer}', {id_no} = '#{context.issue_id}')").first
       if review_entry
-        package_entry = airtable_packages.all(filter: "{package-name} = '#{params.package_name}'").first
+        package_entry = airtable_packages.all(filter: "{package-name} = '#{escaped_package_name}'").first
 
         review_entry["review_url"] = params.review_url
         review_entry["review_hours"] = params.review_time
@@ -145,7 +145,7 @@ module Ropensci
     end
 
     def submit_author_response
-      package_entry = airtable_packages.all(filter: "{package-name} = '#{params.package_name}'").first
+      package_entry = airtable_packages.all(filter: "{package-name} = '#{escaped_package_name}'").first
       if package_entry
         airtable_author_responses.create(id_no: params.author_response_id,
                                          response_date: params.submitting_date,
@@ -223,7 +223,7 @@ module Ropensci
                                  airtable_authors.create(github: author_other))
       end
 
-      package_entry = airtable_packages.all(filter: "{package-name} = '#{params.package_name}'").first
+      package_entry = airtable_packages.all(filter: "{package-name} = '#{escaped_package_name}'").first
       unless package_entry
         airtable_packages.create("package-name" => params.package_name,
                                  "submission-url" => params.submission_url,
@@ -264,7 +264,7 @@ module Ropensci
     # Returns [gh_user, email] unless the row already had an email
     def create_or_complete_slack_invite(gh_user, role)
       github_url = "https://github.com/#{gh_user.login}"
-      existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{params.package_name}', LOWER({github}) = '#{github_url.downcase}')").first
+      existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{escaped_package_name}', LOWER({github}) = '#{github_url.downcase}')").first
       return nil if existing_invite && !blank_text?(existing_invite["email"])
 
       email, matched_name = email_and_matched_name(gh_user, role)
@@ -362,6 +362,11 @@ module Ropensci
     end
 
     def blank_text?(value) = value.to_s.strip.empty?
+
+    # For Airtable formula strings, which use backslash escapes
+    def escaped_package_name
+      params.package_name.to_s.gsub("\\") { "\\\\" }.gsub("'") { "\\'" }
+    end
 
     def name_or_github_login(gh_user)
       if gh_user.name.nil? || gh_user.name.empty?
