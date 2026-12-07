@@ -174,18 +174,29 @@ module Ropensci
       people_and_roles = [[author, "author1"]] +
                          reviewers.uniq.map { |reviewer| [reviewer, "reviewer"] } +
                          author_others.uniq.map { |other| [other, "author-others"] }
-      # gh_user is nil if GitHub can't find the login
-      created_invites = people_and_roles.filter_map do |gh_user, role|
-        gh_user && create_slack_invite_unless_exists(gh_user, role)
+      # Kept outside the loop so invites created before a failure are still announced
+      created_invites = []
+      airtable_failed = false
+      begin
+        people_and_roles.each do |gh_user, role|
+          # gh_user is nil if GitHub can't find the login
+          created_invite = gh_user && create_slack_invite_unless_exists(gh_user, role)
+          created_invites << created_invite if created_invite
+        end
+      rescue Airrecord::Error, Faraday::Error => e
+        logger.warn("slack-invites update failed for #{params.package_name}: #{e.message}")
+        airtable_failed = true
       end
-      return if created_invites.empty?
+      return if created_invites.empty? && !airtable_failed
 
       invited_with_email, invited_without_email = created_invites.partition { |_gh_user, email| email }
       names_with_email = invited_with_email.map { |gh_user, _email| name_and_login_without_mention(gh_user) }.join(", ")
       mentions_without_email = invited_without_email.map { |gh_user, _email| "@#{gh_user.login}" }.join(" ")
       respond_template "slack_invites.md",
                        invited_names_with_email: names_with_email,
-                       mentions_without_email: mentions_without_email
+                       mentions_without_email: mentions_without_email,
+                       airtable_failed: airtable_failed,
+                       bot_name: context.bot_name
     end
 
     def clear_assignments

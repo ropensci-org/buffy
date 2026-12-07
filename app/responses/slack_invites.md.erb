@@ -7,4 +7,8 @@ Invites are sent about weekly, most often on Fridays.
 <%= mentions_without_email %>: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.
 
 <% end -%>
+<% if airtable_failed -%>
+@ropensci/admin: updating the Slack invites log failed. Please run `@<%= bot_name %> update slack invites` to try again.
+
+<% end -%>
 More about the rOpenSci community: https://contributing.ropensci.org

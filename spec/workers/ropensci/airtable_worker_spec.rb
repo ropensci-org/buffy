@@ -352,7 +352,7 @@ describe Ropensci::AirtableWorker do
   describe "#slack_invites" do
     before do
       @worker = described_class.new
-      @worker.context = OpenStruct.new({repo: "testing/new_package", issue_id: "33"})
+      @worker.context = OpenStruct.new({repo: "testing/new_package", issue_id: "33", bot_name: "ropensci-review-bot"})
       @worker.airtable_config = {api_key: "ABC", base_id: "123"}
       disable_github_calls_for(@worker)
     end
@@ -469,6 +469,16 @@ describe Ropensci::AirtableWorker do
       it "should comment listing invited people without pinging them" do
         @worker.params = OpenStruct.new({author: "author1", reviewers: ["rev1"], author_others: [], package_name: "TestPackage"})
         expected_comment = "The following people will soon receive an invitation to the rOpenSci Slack workspace: Author One (author1), Reviewer One (rev1).\nInvites are sent about weekly, most often on Fridays.\n\n" +
+                           "More about the rOpenSci community: https://contributing.ropensci.org\n"
+        expect(@worker).to receive(:respond).with(expected_comment)
+        @worker.slack_invites
+      end
+
+      it "should announce invites created before an Airtable failure and say how to retry" do
+        @worker.params = OpenStruct.new({author: "author1", reviewers: ["rev1"], author_others: [], package_name: "TestPackage"})
+        allow(slack_invites_table).to receive(:create).with(hash_including(role: "reviewer")).and_raise(Airrecord::Error, "HTTP 503")
+        expected_comment = "The following people will soon receive an invitation to the rOpenSci Slack workspace: Author One (author1).\nInvites are sent about weekly, most often on Fridays.\n\n" +
+                           "@ropensci/admin: updating the Slack invites log failed. Please run `@ropensci-review-bot update slack invites` to try again.\n\n" +
                            "More about the rOpenSci community: https://contributing.ropensci.org\n"
         expect(@worker).to receive(:respond).with(expected_comment)
         @worker.slack_invites
