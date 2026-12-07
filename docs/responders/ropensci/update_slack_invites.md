@@ -2,8 +2,28 @@ ROpenSci :: Update Slack invites
 ================================
 
 This responder adds missing author and reviewer entries to the Slack invites Airtable log.
-It is meant for retrying after the bot reports a failed update.
-Entries that already exist for the package are skipped.
+It is meant for retrying after the bot reports a failed update, and for completing older issues.
+Entries that already exist for the package with an email are skipped.
+Entries that exist without an email get one if it can now be found.
+
+The same update runs automatically when the second or a later reviewer is added with the [reviewers responder](reviewers_due_date).
+
+## How emails are found
+
+For each person, the bot uses the first email it finds:
+
+1. The public email of their GitHub profile.
+2. For reviewers, the email in the Airtable reviewers table.
+3. For authors, the email of the package maintainer on [r-universe](https://ropensci-staging.r-universe.dev), if the maintainer's GitHub login matches.
+4. For authors, the email of a package author on r-universe whose name is very similar to the GitHub profile name.
+   That r-universe name is saved in the `name-for-email-beware` column so it can be checked before sending the invite.
+
+## Comment
+
+The bot comments listing the people with a new email in the log, without pinging them.
+It pings the newly added people without an email, asking them to email `info@ropensci.org`.
+People who already had an entry without an email are not pinged again.
+If Airtable fails, the bot pings `@ropensci/admin` and suggests running this command.
 
 ## Listens to
 
