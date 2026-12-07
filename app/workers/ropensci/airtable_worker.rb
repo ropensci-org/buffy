@@ -151,20 +151,21 @@ module Ropensci
         author_others << get_user(other)
       end
 
-      created_invites = []
-      # nil if GitHub can't find the login
-      if author
-        created_invites << create_slack_invite_unless_exists(author, "author1")
+      people_and_roles = [[author, "author1"]] +
+                         reviewers.uniq.map { |reviewer| [reviewer, "reviewer"] } +
+                         author_others.uniq.map { |other| [other, "author-others"] }
+      # gh_user is nil if GitHub can't find the login
+      created_invites = people_and_roles.filter_map do |gh_user, role|
+        gh_user && create_slack_invite_unless_exists(gh_user, role)
       end
-      reviewers.uniq.compact.each { |reviewer| created_invites << create_slack_invite_unless_exists(reviewer, "reviewer") }
-      author_others.uniq.compact.each { |other| created_invites << create_slack_invite_unless_exists(other, "author-others") }
-      created_invites.compact!
       return if created_invites.empty?
 
-      invited_with_email, invited_without_email = created_invites.partition { |_gh_user, email| !email.to_s.strip.empty? }
+      invited_with_email, invited_without_email = created_invites.partition { |_gh_user, email| email }
+      names_with_email = invited_with_email.map { |gh_user, _email| name_and_login_without_mention(gh_user) }.join(", ")
+      mentions_without_email = invited_without_email.map { |gh_user, _email| "@#{gh_user.login}" }.join(" ")
       respond_template "slack_invites.md",
-                       invited_names_with_email: invited_with_email.map { |gh_user, _email| name_and_login_without_mention(gh_user) }.join(", "),
-                       mentions_without_email: invited_without_email.map { |gh_user, _email| "@#{gh_user.login}" }.join(" ")
+                       invited_names_with_email: names_with_email,
+                       mentions_without_email: mentions_without_email
     end
 
     def clear_assignments
@@ -237,13 +238,14 @@ module Ropensci
 
       email = gh_user.email
       matched_name = nil
-      if email.to_s.strip.empty?
+      if blank_text?(email)
         if role == "reviewer"
           email = email_from_airtable_reviewers(gh_user.login)
         else
           email, matched_name = email_and_matched_name_from_r_universe(gh_user)
         end
       end
+      email = nil if blank_text?(email)
 
       invite_fields = { package: params.package_name,
                         name: name_or_github_login(gh_user),
@@ -264,31 +266,29 @@ module Ropensci
     # Returns [email, matched_name]; matched_name is nil unless matched by name
     def email_and_matched_name_from_r_universe(gh_user)
       package_metadata = r_universe_package_metadata
-      return [nil, nil] unless package_metadata.is_a?(Hash)
+      return [nil, nil] unless package_metadata
 
       maintainer = package_metadata["_maintainer"] || {}
-      if maintainer["login"].to_s.casecmp?(gh_user.login.to_s) && !maintainer["email"].to_s.strip.empty?
+      if maintainer["login"].to_s.casecmp?(gh_user.login.to_s) && !blank_text?(maintainer["email"])
         return [maintainer["email"], nil]
       end
-      return [nil, nil] if gh_user.name.to_s.strip.empty?
+      return [nil, nil] if blank_text?(gh_user.name)
 
       normalized_github_name = normalize_person_name(gh_user.name)
-      people_with_email = (Array(package_metadata["_authors"]) + [maintainer]).select do |person|
-        !person["email"].to_s.strip.empty? && !person["name"].to_s.strip.empty?
+      people_with_email = (Array(package_metadata["_authors"]) + [maintainer]).reject do |person|
+        blank_text?(person["email"]) || blank_text?(person["name"])
       end
-      similarity_and_person = people_with_email.map do |person|
-        [DidYouMean::JaroWinkler.distance(normalized_github_name, normalize_person_name(person["name"])), person]
+      matching_person = people_with_email.find do |person|
+        name_similarity = DidYouMean::JaroWinkler.distance(normalized_github_name, normalize_person_name(person["name"]))
+        name_similarity >= MIN_NAME_SIMILARITY_FOR_EMAIL
       end
-      best_similarity, best_person = similarity_and_person.max_by(&:first)
-      return [nil, nil] if best_person.nil? || best_similarity < MIN_NAME_SIMILARITY_FOR_EMAIL
-
-      [best_person["email"], best_person["name"]]
+      matching_person ? [matching_person["email"], matching_person["name"]] : [nil, nil]
     end
 
     def r_universe_package_metadata
       return @r_universe_package_metadata if defined?(@r_universe_package_metadata)
 
-      url = "#{R_UNIVERSE_PACKAGES_API_URL}/#{URI.encode_www_form_component(params.package_name.to_s)}"
+      url = "#{R_UNIVERSE_PACKAGES_API_URL}/#{URI.encode_www_form_component(params.package_name)}"
       @r_universe_package_metadata = begin
         r_universe_connection = Faraday.new do |connection|
           connection.request :retry, max: 3, interval: 1, backoff_factor: 2,
@@ -296,7 +296,7 @@ module Ropensci
                                      exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed]
         end
         response = r_universe_connection.get(url)
-        if response.status.between?(200, 299)
+        if response.success?
           JSON.parse(response.body)
         else
           logger.warn("r-universe returned #{response.status} for #{url}")
@@ -314,8 +314,10 @@ module Ropensci
     end
 
     def name_and_login_without_mention(gh_user)
-      gh_user.name.to_s.strip.empty? ? gh_user.login : "#{gh_user.name} (#{gh_user.login})"
+      blank_text?(gh_user.name) ? gh_user.login : "#{gh_user.name} (#{gh_user.login})"
     end
+
+    def blank_text?(value) = value.to_s.strip.empty?
 
     def name_or_github_login(gh_user)
       if gh_user.name.nil? || gh_user.name.empty?
