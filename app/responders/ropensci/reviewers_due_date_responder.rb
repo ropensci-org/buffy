@@ -42,10 +42,8 @@ module Ropensci
         add_collaborator(reviewer) if add_as_collaborator?(reviewer)
         add_assignee(reviewer) if add_as_assignee?(reviewer)
         airtable_add_reviewer
-        if new_list.size == 2
-          process_labeling
-          airtable_slack_invites(new_list)
-        end
+        process_labeling if new_list.size == 2
+        airtable_slack_invites(new_list) if new_list.size >= 2
         set_reminder
         airtable_package_and_authors
       end

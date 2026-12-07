@@ -254,7 +254,7 @@ describe Ropensci::ReviewersDueDateResponder do
     describe "process labels" do
       describe "adding labels" do
         before do
-          @msg = "@ropensci-review-bot add @maelle to reviewers"
+          @msg = "@ropensci-review-bot add @buffy3 to reviewers"
           @responder.match_data = @responder.event_regex.match(@msg)
         end
 
@@ -263,26 +263,29 @@ describe Ropensci::ReviewersDueDateResponder do
           allow(@responder).to receive(:issue_body).and_return(issue_body)
 
           expect(@responder).to_not receive(:process_labeling)
+          expect(@responder).to_not receive(:airtable_slack_invites)
           expect(@responder).to_not receive(:process_reverse_labeling)
 
           @responder.process_message(@msg)
         end
 
         it "should not happen with more than two reviewers" do
-          issue_body = "...Reviewers: <!--reviewers-list-->@karthik, @mpadge<!--end-reviewers-list--> ..."
+          issue_body = "...Reviewers: <!--reviewers-list-->@buffy1, @buffy2<!--end-reviewers-list--> ..."
           allow(@responder).to receive(:issue_body).and_return(issue_body)
 
           expect(@responder).to_not receive(:process_labeling)
+          expect(@responder).to receive(:airtable_slack_invites).with(["@buffy1", "@buffy2", "@buffy3"])
           expect(@responder).to_not receive(:process_reverse_labeling)
 
           @responder.process_message(@msg)
         end
 
         it "should happen when the second reviewer is assigned" do
-          issue_body = "...Reviewers: <!--reviewers-list-->@karthik<!--end-reviewers-list--> ..."
+          issue_body = "...Reviewers: <!--reviewers-list-->@buffy1<!--end-reviewers-list--> ..."
           allow(@responder).to receive(:issue_body).and_return(issue_body)
 
           expect(@responder).to receive(:process_labeling)
+          expect(@responder).to receive(:airtable_slack_invites).with(["@buffy1", "@buffy3"])
           expect(@responder).to_not receive(:process_reverse_labeling)
 
           @responder.process_message(@msg)

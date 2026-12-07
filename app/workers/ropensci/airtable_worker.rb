@@ -1,10 +1,15 @@
 require "airrecord"
 require "date"
+require "did_you_mean"
+require "faraday/retry"
 
 module Ropensci
   class AirtableWorker < BuffyWorker
 
     attr_accessor :params, :airtable_config
+
+    R_UNIVERSE_PACKAGES_API_URL = "https://ropensci-staging.r-universe.dev/api/packages"
+    MIN_NAME_SIMILARITY_FOR_EMAIL = 0.9
 
     def perform(action, config, locals, params)
       load_context_and_env(locals)
@@ -146,32 +151,20 @@ module Ropensci
         author_others << get_user(other)
       end
 
+      created_invites = []
+      # nil if GitHub can't find the login
       if author
-        airtable_slack_invites.create(package: params.package_name,
-                                      name: name_or_github_login(author),
-                                      email: author.email,
-                                      github: "https://github.com/#{author.login}",
-                                      date: Time.now.strftime("%Y-%m-%d"),
-                                      role: "author1")
+        created_invites << create_slack_invite_unless_exists(author, "author1")
       end
+      reviewers.uniq.compact.each { |reviewer| created_invites << create_slack_invite_unless_exists(reviewer, "reviewer") }
+      author_others.uniq.compact.each { |other| created_invites << create_slack_invite_unless_exists(other, "author-others") }
+      created_invites.compact!
+      return if created_invites.empty?
 
-      reviewers.uniq.compact.each do |reviewer|
-        airtable_slack_invites.create(package: params.package_name,
-                                      name: name_or_github_login(reviewer),
-                                      email: reviewer.email,
-                                      github: "https://github.com/#{reviewer.login}",
-                                      date: Time.now.strftime("%Y-%m-%d"),
-                                      role: "reviewer")
-      end
-
-      author_others.uniq.compact.each do |other|
-        airtable_slack_invites.create(package: params.package_name,
-                                      name: name_or_github_login(other),
-                                      email: other.email,
-                                      github: "https://github.com/#{other.login}",
-                                      date: Time.now.strftime("%Y-%m-%d"),
-                                      role: "author-others")
-      end
+      invited_with_email, invited_without_email = created_invites.partition { |_gh_user, email| !email.to_s.strip.empty? }
+      respond_template "slack_invites.md",
+                       invited_names_with_email: invited_with_email.map { |gh_user, _email| name_and_login_without_mention(gh_user) }.join(", "),
+                       mentions_without_email: invited_without_email.map { |gh_user, _email| "@#{gh_user.login}" }.join(" ")
     end
 
     def clear_assignments
@@ -234,6 +227,94 @@ module Ropensci
 
     def airtable_author_responses
       @airtable_author_responses_table ||= Airrecord.table(airtable_config[:api_key], airtable_config[:base_id], "author-responses")
+    end
+
+    # Returns [gh_user, email] if a row was created, nil if it already existed
+    def create_slack_invite_unless_exists(gh_user, role)
+      github_url = "https://github.com/#{gh_user.login}"
+      existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{params.package_name}', {github} = '#{github_url}')").first
+      return nil if existing_invite
+
+      email = gh_user.email
+      matched_name = nil
+      if email.to_s.strip.empty?
+        if role == "reviewer"
+          email = email_from_airtable_reviewers(gh_user.login)
+        else
+          email, matched_name = email_and_matched_name_from_r_universe(gh_user)
+        end
+      end
+
+      invite_fields = { package: params.package_name,
+                        name: name_or_github_login(gh_user),
+                        email: email,
+                        github: github_url,
+                        date: Time.now.strftime("%Y-%m-%d"),
+                        role: role }
+      invite_fields["name-for-email-beware"] = matched_name if matched_name
+      airtable_slack_invites.create(invite_fields)
+      [gh_user, email]
+    end
+
+    def email_from_airtable_reviewers(login)
+      reviewer_entry = airtable_revs.all(filter: "{github} = '#{login}'").first
+      reviewer_entry && reviewer_entry["email"]
+    end
+
+    # Returns [email, matched_name]; matched_name is nil unless matched by name
+    def email_and_matched_name_from_r_universe(gh_user)
+      package_metadata = r_universe_package_metadata
+      return [nil, nil] unless package_metadata.is_a?(Hash)
+
+      maintainer = package_metadata["_maintainer"] || {}
+      if maintainer["login"].to_s.casecmp?(gh_user.login.to_s) && !maintainer["email"].to_s.strip.empty?
+        return [maintainer["email"], nil]
+      end
+      return [nil, nil] if gh_user.name.to_s.strip.empty?
+
+      normalized_github_name = normalize_person_name(gh_user.name)
+      people_with_email = (Array(package_metadata["_authors"]) + [maintainer]).select do |person|
+        !person["email"].to_s.strip.empty? && !person["name"].to_s.strip.empty?
+      end
+      similarity_and_person = people_with_email.map do |person|
+        [DidYouMean::JaroWinkler.distance(normalized_github_name, normalize_person_name(person["name"])), person]
+      end
+      best_similarity, best_person = similarity_and_person.max_by(&:first)
+      return [nil, nil] if best_person.nil? || best_similarity < MIN_NAME_SIMILARITY_FOR_EMAIL
+
+      [best_person["email"], best_person["name"]]
+    end
+
+    def r_universe_package_metadata
+      return @r_universe_package_metadata if defined?(@r_universe_package_metadata)
+
+      url = "#{R_UNIVERSE_PACKAGES_API_URL}/#{URI.encode_www_form_component(params.package_name.to_s)}"
+      @r_universe_package_metadata = begin
+        r_universe_connection = Faraday.new do |connection|
+          connection.request :retry, max: 3, interval: 1, backoff_factor: 2,
+                                     retry_statuses: [429, 500, 502, 503, 504],
+                                     exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed]
+        end
+        response = r_universe_connection.get(url)
+        if response.status.between?(200, 299)
+          JSON.parse(response.body)
+        else
+          logger.warn("r-universe returned #{response.status} for #{url}")
+          nil
+        end
+      rescue Faraday::Error, JSON::ParserError => e
+        logger.warn("r-universe request failed for #{url}: #{e.message}")
+        nil
+      end
+    end
+
+    # Lowercase, no accents or punctuation, sorted words
+    def normalize_person_name(name)
+      name.unicode_normalize(:nfkd).gsub(/\p{Mn}/, "").downcase.gsub(/[^a-z0-9\s]/, " ").split.sort.join(" ")
+    end
+
+    def name_and_login_without_mention(gh_user)
+      gh_user.name.to_s.strip.empty? ? gh_user.login : "#{gh_user.name} (#{gh_user.login})"
     end
 
     def name_or_github_login(gh_user)

@@ -1,0 +1,10 @@
+<% unless invited_names_with_email.empty? -%>
+The following people will soon receive an invitation to the rOpenSci Slack workspace: <%= invited_names_with_email %>.
+Invites are sent about weekly, most often on Fridays.
+
+<% end -%>
+<% unless mentions_without_email.empty? -%>
+<%= mentions_without_email %>: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.
+
+<% end -%>
+More about the rOpenSci community: https://contributing.ropensci.org

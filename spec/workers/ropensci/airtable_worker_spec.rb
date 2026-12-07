@@ -358,7 +358,7 @@ describe Ropensci::AirtableWorker do
     end
 
     describe "updates slack-invites Airtable" do
-      let(:slack_invites_table) { double(create: true) }
+      let(:slack_invites_table) { double(create: true, all: []) }
       let(:expected_params) { {package: "TestPackage", date: Date.today.strftime("%Y-%m-%d")} }
       let(:reviewer1) { OpenStruct.new(login: "rev1", name: "Reviewer One", email: "one@reviewe.rs") }
       let(:reviewer2) { OpenStruct.new(login: "rev2", name: "Reviewer Two", email: "two@reviewe.rs") }
@@ -374,6 +374,7 @@ describe Ropensci::AirtableWorker do
         allow(@worker).to receive(:get_user).with("author1").and_return(author1)
         allow(@worker).to receive(:get_user).with("other1").and_return(author2)
         allow(@worker).to receive(:get_user).with("other2").and_return(author3)
+        allow(@worker).to receive(:respond)
       end
 
       it "should create an entry for the author" do
@@ -454,6 +455,105 @@ describe Ropensci::AirtableWorker do
                                                            github: "https://github.com/author1",
                                                            role: "author1" })
         expect(slack_invites_table).to receive(:create).with(expected_params_author_1)
+        @worker.slack_invites
+      end
+
+      it "should not create an entry if it already exists" do
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:all).with(filter: "AND({package} = 'TestPackage', {github} = 'https://github.com/author1')").and_return([double])
+        expect(slack_invites_table).to_not receive(:create)
+        expect(@worker).to_not receive(:respond)
+        @worker.slack_invites
+      end
+
+      it "should comment listing invited people without pinging them" do
+        @worker.params = OpenStruct.new({author: "author1", reviewers: ["rev1"], author_others: [], package_name: "TestPackage"})
+        expected_comment = "The following people will soon receive an invitation to the rOpenSci Slack workspace: Author One (author1), Reviewer One (rev1).\nInvites are sent about weekly, most often on Fridays.\n\n" +
+                           "More about the rOpenSci community: https://contributing.ropensci.org\n"
+        expect(@worker).to receive(:respond).with(expected_comment)
+        @worker.slack_invites
+      end
+    end
+
+    describe "email fallbacks" do
+      let(:slack_invites_table) { double(create: true, all: []) }
+      let(:r_universe_url) { "https://ropensci-staging.r-universe.dev/api/packages/TestPackage" }
+      let(:r_universe_metadata) do
+        { "_maintainer" => { "name" => "Maintainer Person", "email" => "maintainer@example.com", "login" => "author1" },
+          "_authors" => [{ "name" => "Maintainer Person", "email" => "maintainer@example.com" },
+                         { "name" => "Reviewbot, Büffy", "email" => "other@example.com" },
+                         { "name" => "No Email Person" }] }
+      end
+
+      before do
+        allow(Airrecord).to receive(:table).with("ABC", "123", "slack-invites").and_return(slack_invites_table)
+        allow(@worker).to receive(:get_user).with(nil).and_return(nil)
+        allow(@worker).to receive(:respond)
+      end
+
+      it "should use the r-universe maintainer email if the maintainer login matches" do
+        allow(@worker).to receive(:get_user).with("author1").and_return(OpenStruct.new(login: "Author1", name: "Whoever", email: nil))
+        stub_request(:get, r_universe_url).to_return(status: 200, body: r_universe_metadata.to_json)
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: "maintainer@example.com")) do |fields|
+          expect(fields).to_not have_key("name-for-email-beware")
+        end
+        @worker.slack_invites
+      end
+
+      it "should use the email of the r-universe author with a similar name" do
+        allow(@worker).to receive(:get_user).with("other1").and_return(OpenStruct.new(login: "other1", name: "Buffy Reviewbot", email: ""))
+        stub_request(:get, r_universe_url).to_return(status: 200, body: r_universe_metadata.to_json)
+        @worker.params = OpenStruct.new({author: nil, reviewers: [], author_others: ["other1"], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: "other@example.com", "name-for-email-beware" => "Reviewbot, Büffy"))
+        @worker.slack_invites
+      end
+
+      it "should leave the email empty and ping the person if no name is similar" do
+        allow(@worker).to receive(:get_user).with("other1").and_return(OpenStruct.new(login: "other1", name: "Completely Different", email: nil))
+        stub_request(:get, r_universe_url).to_return(status: 200, body: r_universe_metadata.to_json)
+        @worker.params = OpenStruct.new({author: nil, reviewers: [], author_others: ["other1"], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: nil))
+        expected_comment = "@other1: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.\n\n" +
+                           "More about the rOpenSci community: https://contributing.ropensci.org\n"
+        expect(@worker).to receive(:respond).with(expected_comment)
+        @worker.slack_invites
+      end
+
+      it "should leave the email empty if r-universe does not have the package" do
+        allow(@worker).to receive(:get_user).with("author1").and_return(OpenStruct.new(login: "author1", name: "Maintainer Person", email: nil))
+        stub_request(:get, r_universe_url).to_return(status: 404)
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: nil))
+        @worker.slack_invites
+      end
+
+      it "should leave the email empty if the r-universe request fails" do
+        allow(@worker).to receive(:get_user).with("author1").and_return(OpenStruct.new(login: "author1", name: "Maintainer Person", email: nil))
+        allow_any_instance_of(Faraday::Retry::Middleware).to receive(:sleep)
+        stub_request(:get, r_universe_url).to_raise(Faraday::ConnectionFailed.new("down"))
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: nil))
+        @worker.slack_invites
+      end
+
+      it "should retry the r-universe request if it fails temporarily" do
+        allow_any_instance_of(Faraday::Retry::Middleware).to receive(:sleep)
+        allow(@worker).to receive(:get_user).with("author1").and_return(OpenStruct.new(login: "author1", name: "Whoever", email: nil))
+        stub_request(:get, r_universe_url).to_return({ status: 503 }, { status: 200, body: r_universe_metadata.to_json })
+        @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: "maintainer@example.com"))
+        @worker.slack_invites
+        expect(a_request(:get, r_universe_url)).to have_been_made.twice
+      end
+
+      it "should use the reviewers-prod email for reviewers" do
+        reviewers_table = double
+        allow(Airrecord).to receive(:table).with("ABC", "123", "reviewers-prod").and_return(reviewers_table)
+        allow(@worker).to receive(:get_user).with("rev1").and_return(OpenStruct.new(login: "rev1", name: "Reviewer One", email: nil))
+        @worker.params = OpenStruct.new({author: nil, reviewers: ["rev1"], author_others: [], package_name: "TestPackage"})
+        expect(reviewers_table).to receive(:all).with(filter: "{github} = 'rev1'").and_return([{ "email" => "rev@example.com" }])
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: "rev@example.com"))
         @worker.slack_invites
       end
     end
