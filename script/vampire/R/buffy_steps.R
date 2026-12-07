@@ -37,6 +37,7 @@ buffy_steps <- function(context, snapshot) {
     `set-due-date` = if (context$airtable) \() set_due_date_step(context, me) else \() skipped_result("set-due-date", "airtable = FALSE"),
     `remove-reviewer` = airtable_step("remove-reviewer", \() remove_reviewer_step(context, me)),
     `submit-review` = airtable_step("submit-review", \() submit_review_step(context, me), "reviews"),
+    `update-slack-invites` = update_slack_invites_step(context, airtable_step),
     `submit-response` = airtable_step("submit-response", \() submit_response_step(context), "author-responses"),
     pkgcheck = \() NULL,
     close = close_step(context, snapshot, fake_package)
@@ -148,6 +149,19 @@ submit_review_step <- function(context, me) {
     added,
     run_command(context, "submit-review", paste("submit review", review$url, "time 1"), paste0("Logged review for _", context$user, "_"))
   )
+}
+
+update_slack_invites_step <- function(context, airtable_step) {
+  if (!is_team_member("admin", context$user)) {
+    return(\() run_command(context, "update-slack-invites", "update slack invites", "afraid I can.t do that"))
+  }
+  airtable_step("update-slack-invites", \() {
+    posted <- post_bot_command(context, "update slack invites")
+    combine_results(
+      expect_reply(context, "update-slack-invites", bot_command("update slack invites"), "Updating the Slack invites log", posted$id),
+      expect_reply(context, "update-slack-invites:comment", "(after update slack invites) invites comment", "will soon receive an invitation|could not find an email address", posted$id)
+    )
+  }, "slack-invites")
 }
 
 submit_response_step <- function(context) {
