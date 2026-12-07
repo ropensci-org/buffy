@@ -7,6 +7,7 @@ buffy:
     airtable_base_id: <%= ENV['AIRTABLE_BASE_ID'] %>
   teams:
     editors: 2376878
+    admin: 6758643
     empty: 4475893
     software-review-testing: 4476094
   responders:
@@ -173,6 +174,8 @@ buffy:
     ropensci_on_hold:
       only: editors
       on_hold_days: 90
+    ropensci_update_slack_invites:
+      only: admin
     remove_editor:
       only:
         - editors
