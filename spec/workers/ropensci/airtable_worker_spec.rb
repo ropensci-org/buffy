@@ -482,7 +482,7 @@ describe Ropensci::AirtableWorker do
         @worker.slack_invites
       end
 
-      it "should leave an existing entry without email alone if no email is found" do
+      it "should ping the person if an existing entry has no email and none is found" do
         @worker.params = OpenStruct.new({author: "author1", reviewers: [], author_others: [], package_name: "TestPackage"})
         author1.email = nil
         existing_invite = double("existing_invite")
@@ -491,7 +491,10 @@ describe Ropensci::AirtableWorker do
         allow(@worker).to receive(:email_from_airtable_reviewers).and_return(nil)
         allow(@worker).to receive(:email_and_matched_name_from_r_universe).and_return([nil, nil])
         expect(existing_invite).to_not receive(:save)
-        expect(@worker).to_not receive(:respond)
+        expect(slack_invites_table).to_not receive(:create)
+        expected_comment = "@author1: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.\n\n" +
+                           "More about the rOpenSci community: https://contributing.ropensci.org\n"
+        expect(@worker).to receive(:respond).with(expected_comment)
         @worker.slack_invites
       end
 

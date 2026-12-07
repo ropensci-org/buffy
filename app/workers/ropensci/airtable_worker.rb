@@ -261,7 +261,7 @@ module Ropensci
       @airtable_author_responses_table ||= Airrecord.table(airtable_config[:api_key], airtable_config[:base_id], "author-responses")
     end
 
-    # Returns [gh_user, email] if a row was created or got an email, nil otherwise
+    # Returns [gh_user, email] unless the row already had an email
     def create_or_complete_slack_invite(gh_user, role)
       github_url = "https://github.com/#{gh_user.login}"
       existing_invite = airtable_slack_invites.all(filter: "AND({package} = '#{params.package_name}', LOWER({github}) = '#{github_url.downcase}')").first
@@ -269,11 +269,11 @@ module Ropensci
 
       email, matched_name = email_and_matched_name(gh_user, role)
       if existing_invite
-        return nil unless email
-
-        existing_invite["email"] = email
-        existing_invite["name-for-email-beware"] = matched_name if matched_name
-        existing_invite.save
+        if email
+          existing_invite["email"] = email
+          existing_invite["name-for-email-beware"] = matched_name if matched_name
+          existing_invite.save
+        end
       else
         invite_fields = { package: params.package_name,
                           name: name_or_github_login(gh_user),

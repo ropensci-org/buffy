@@ -21,8 +21,8 @@ For each person, the bot uses the first email it finds:
 ## Comment
 
 The bot comments listing the people with a new email in the log, without pinging them.
-It pings the newly added people without an email, asking them to email `info@ropensci.org`.
-People who already had an entry without an email are not pinged again.
+It pings the people still without an email, asking them to email `info@ropensci.org`.
+They are pinged again each time the update runs until their entry has an email.
 The bot does not know who is already in the rOpenSci Slack workspace, so the comment can also list or ping existing members.
 If Airtable fails, the bot pings `@ropensci/admin` and suggests running this command.
 
