@@ -3,12 +3,32 @@ require "date"
 require "did_you_mean"
 require "faraday/retry"
 
+# Retries Airtable requests; Airtable blocks for 30s after a 429
+module AirrecordRetries
+  AIRTABLE_RETRY_OPTIONS = {
+    max: 3, interval: 2, backoff_factor: 4,
+    retry_statuses: [429, 500, 502, 503, 504],
+    methods: Faraday::Retry::Middleware::IDEMPOTENT_METHODS + [:patch],
+    exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed],
+    # POSTs: only reads, rejected requests and failed connections are safe to resend
+    retry_if: ->(env, exception) {
+      env.url.path.end_with?("/listRecords") || env.status == 429 || exception.is_a?(Faraday::ConnectionFailed)
+    }
+  }
+
+  def connection
+    @connection ||= super.tap { |conn| conn.builder.insert(0, Faraday::Retry::Middleware, AIRTABLE_RETRY_OPTIONS) }
+  end
+end
+Airrecord::Client.prepend(AirrecordRetries)
+
 module Ropensci
   class AirtableWorker < BuffyWorker
 
     attr_accessor :params, :airtable_config
 
     R_UNIVERSE_PACKAGES_API_URL = "https://ropensci-staging.r-universe.dev/api/packages"
+    R_UNIVERSE_TIMEOUT_SECONDS = 10
     MIN_NAME_SIMILARITY_FOR_EMAIL = 0.9
 
     def perform(action, config, locals, params)
@@ -290,7 +310,7 @@ module Ropensci
 
       url = "#{R_UNIVERSE_PACKAGES_API_URL}/#{URI.encode_www_form_component(params.package_name)}"
       @r_universe_package_metadata = begin
-        r_universe_connection = Faraday.new do |connection|
+        r_universe_connection = Faraday.new(request: { timeout: R_UNIVERSE_TIMEOUT_SECONDS }) do |connection|
           connection.request :retry, max: 3, interval: 1, backoff_factor: 2,
                                      retry_statuses: [429, 500, 502, 503, 504],
                                      exceptions: Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS + [Faraday::ConnectionFailed]

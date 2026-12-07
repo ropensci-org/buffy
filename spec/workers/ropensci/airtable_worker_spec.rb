@@ -672,4 +672,31 @@ describe Ropensci::AirtableWorker do
       end
     end
   end
+
+  describe "Airtable retries" do
+    let(:table) { Airrecord.table("retry-test-key", "base1", "slack-invites") }
+    let(:list_url) { "https://api.airtable.com/v0/base1/slack-invites/listRecords" }
+    let(:create_url) { "https://api.airtable.com/v0/base1/slack-invites" }
+    let(:created_record) { { status: 200, body: { id: "rec1", fields: {} }.to_json } }
+
+    before { allow_any_instance_of(Faraday::Retry::Middleware).to receive(:sleep) }
+
+    it "should retry listing records on server errors" do
+      stub_request(:post, list_url).to_return({ status: 503 }, { status: 200, body: { records: [] }.to_json })
+      expect(table.all).to eq([])
+      expect(a_request(:post, list_url)).to have_been_made.twice
+    end
+
+    it "should retry creating a record when rate limited" do
+      stub_request(:post, create_url).to_return({ status: 429 }, created_record)
+      table.create(name: "Someone")
+      expect(a_request(:post, create_url)).to have_been_made.twice
+    end
+
+    it "should not retry creating a record on server errors" do
+      stub_request(:post, create_url).to_return({ status: 503 }, created_record)
+      expect { table.create(name: "Someone") }.to raise_error(Airrecord::Error)
+      expect(a_request(:post, create_url)).to have_been_made.once
+    end
+  end
 end
