@@ -291,11 +291,12 @@ module Ropensci
     def email_and_matched_name(gh_user, role)
       return [gh_user.email, nil] unless blank_text?(gh_user.email)
 
-      email, matched_name = if role == "reviewer"
-                              [email_from_airtable_reviewers(gh_user.login), nil]
-                            else
-                              email_and_matched_name_from_r_universe(gh_user)
-                            end
+      reviewers_table_email = email_from_airtable_reviewers(gh_user.login)
+      return [reviewers_table_email, nil] unless blank_text?(reviewers_table_email)
+      # Reviewers are not package authors
+      return [nil, nil] if role == "reviewer"
+
+      email, matched_name = email_and_matched_name_from_r_universe(gh_user)
       blank_text?(email) ? [nil, nil] : [email, matched_name]
     end
 

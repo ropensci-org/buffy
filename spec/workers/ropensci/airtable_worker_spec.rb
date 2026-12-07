@@ -488,6 +488,7 @@ describe Ropensci::AirtableWorker do
         existing_invite = double("existing_invite")
         allow(existing_invite).to receive(:[]).with("email").and_return("")
         allow(slack_invites_table).to receive(:all).and_return([existing_invite])
+        allow(@worker).to receive(:email_from_airtable_reviewers).and_return(nil)
         allow(@worker).to receive(:email_and_matched_name_from_r_universe).and_return([nil, nil])
         expect(existing_invite).to_not receive(:save)
         expect(@worker).to_not receive(:respond)
@@ -515,6 +516,7 @@ describe Ropensci::AirtableWorker do
 
     describe "email fallbacks" do
       let(:slack_invites_table) { double(create: true, all: []) }
+      let(:reviewers_table) { double(all: []) }
       let(:r_universe_url) { "https://ropensci-staging.r-universe.dev/api/packages/TestPackage" }
       let(:r_universe_metadata) do
         { "_maintainer" => { "name" => "Maintainer Person", "email" => "maintainer@example.com", "login" => "author1" },
@@ -525,6 +527,7 @@ describe Ropensci::AirtableWorker do
 
       before do
         allow(Airrecord).to receive(:table).with("ABC", "123", "slack-invites").and_return(slack_invites_table)
+        allow(Airrecord).to receive(:table).with("ABC", "123", "reviewers-prod").and_return(reviewers_table)
         allow(@worker).to receive(:get_user).with(nil).and_return(nil)
         allow(@worker).to receive(:respond)
       end
@@ -606,13 +609,28 @@ describe Ropensci::AirtableWorker do
       end
 
       it "should use the reviewers-prod email for reviewers" do
-        reviewers_table = double
-        allow(Airrecord).to receive(:table).with("ABC", "123", "reviewers-prod").and_return(reviewers_table)
         allow(@worker).to receive(:get_user).with("rev1").and_return(OpenStruct.new(login: "rev1", name: "Reviewer One", email: nil))
         set_slack_invites_params(reviewers: ["rev1"])
         expect(reviewers_table).to receive(:all).with(filter: "LOWER({github}) = 'rev1'").and_return([{ "email" => "rev@example.com" }])
         expect(slack_invites_table).to receive(:create).with(hash_including(email: "rev@example.com"))
         @worker.slack_invites
+      end
+
+      it "should prefer the reviewers-prod email over r-universe for authors" do
+        allow(@worker).to receive(:get_user).with("author1").and_return(OpenStruct.new(login: "author1", name: "Maintainer Person", email: nil))
+        set_slack_invites_params(author: "author1")
+        allow(reviewers_table).to receive(:all).with(filter: "LOWER({github}) = 'author1'").and_return([{ "email" => "known@example.com" }])
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: "known@example.com"))
+        @worker.slack_invites
+        expect(a_request(:get, r_universe_url)).to_not have_been_made
+      end
+
+      it "should not search r-universe for reviewers" do
+        allow(@worker).to receive(:get_user).with("rev1").and_return(OpenStruct.new(login: "rev1", name: "Maintainer Person", email: nil))
+        set_slack_invites_params(reviewers: ["rev1"])
+        expect(slack_invites_table).to receive(:create).with(hash_including(email: nil))
+        @worker.slack_invites
+        expect(a_request(:get, r_universe_url)).to_not have_been_made
       end
     end
   end

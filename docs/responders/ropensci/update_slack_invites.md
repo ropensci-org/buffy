@@ -13,7 +13,7 @@ The same update runs automatically when the second or a later reviewer is added 
 For each person, the bot uses the first email it finds:
 
 1. The public email of their GitHub profile.
-2. For reviewers, the email in the Airtable reviewers table.
+2. The email in the Airtable reviewers table, for both reviewers and authors.
 3. For authors, the email of the package maintainer on [r-universe](https://ropensci-staging.r-universe.dev), if the maintainer's GitHub login matches.
 4. For authors, the email of a package author on r-universe whose name is very similar to the GitHub profile name.
    That r-universe name is saved in the `name-for-email-beware` column so it can be checked before sending the invite.
