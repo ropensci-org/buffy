@@ -60,16 +60,26 @@ buffy:
           add_labels:
             - "0/presubmission"
           external_service:
-            name: pkgmatch
-            url: https://reviewbot.ropensci.org/pkgmatch
-            method: get
-            query_params:
-              secret: <%= ENV['PKGCHECK_TOKEN'] %>
-            data_from_issue:
-              - repourl
-              - repo
-              - issue_id
-            silent: true
+            - pkgmatch:
+                url: https://reviewbot.ropensci.org/pkgmatch
+                method: get
+                query_params:
+                  secret: <%= ENV['PKGCHECK_TOKEN'] %>
+                data_from_issue:
+                  - repourl
+                  - repo
+                  - issue_id
+                silent: true
+            - editorcheck:
+                url: https://reviewbot.ropensci.org/editorcheck
+                method: get
+                query_params:
+                  secret: <%= ENV['PKGCHECK_TOKEN'] %>
+                data_from_issue:
+                  - repo
+                  - repourl
+                  - issue_id
+                template_file: goodpractice.md
       - pre_submission_stats:
           if:
             value_matches:
@@ -77,6 +87,17 @@ buffy:
             body: "\\[x\\]\\s(Bayesian|Dimensionality|Machine|Regression|Exploratory|Spatial|Time|Probability)"
           add_labels:
             - "stats"
+          external_service:
+            name: srrcheck
+            url: https://reviewbot.ropensci.org/srrcheck
+            method: get
+            query_params:
+              secret: <%= ENV['PKGCHECK_TOKEN'] %>
+            data_from_issue:
+              - repo
+              - repourl
+              - issue_id
+            silent: true
       - submission_stats:
           if:
             value_matches:
