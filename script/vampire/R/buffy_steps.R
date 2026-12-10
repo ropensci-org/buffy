@@ -157,9 +157,11 @@ update_slack_invites_step <- function(context, airtable_step) {
   }
   airtable_step("update-slack-invites", \() {
     posted <- post_bot_command(context, "update slack invites")
+    # Without an email, the tester gets an email block to copy
+    invites_pattern <- sprintf("will soon receive an invitation|could not find an email address[\\s\\S]*I am [^\\n]*%s on GitHub", context$user)
     combine_results(
       expect_reply(context, "update-slack-invites", bot_command("update slack invites"), "Updating the Slack invites log", posted$id),
-      expect_reply(context, "update-slack-invites:comment", "(after update slack invites) invites comment", "will soon receive an invitation|could not find an email address", posted$id)
+      expect_reply(context, "update-slack-invites:comment", "(after update slack invites) invites comment", invites_pattern, posted$id)
     )
   }, "slack-invites")
 }
