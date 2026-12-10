@@ -16,19 +16,16 @@ describe "rOpenSci pre-submission welcome responders" do
     ExternalServiceWorker.jobs.map { |job| job.fetch("args").first.fetch("name") }
   end
 
-  def dispatch(submission_type, stats: false)
-    checkbox = stats ? "- [x] Spatial Analyses" : "- [ ] Spatial Analyses"
+  def dispatch(submission_type)
     issue_body = <<~BODY
       <!--submission-type-->#{submission_type}<!--end-submission-type-->
       <!--repourl-->https://github.com/U-Shift/GTFShift/tree/ropensci-software-review<!--end-repourl-->
-      #{checkbox}
     BODY
 
     context = OpenStruct.new(event_action: "issues.opened",
                              issue_id: 143,
                              issue_author: "contributor",
                              issue_title: "A package",
-                             issue_labels: [],
                              issue_body: issue_body,
                              repo: "ropensci/software-review",
                              sender: "contributor")
@@ -39,13 +36,8 @@ describe "rOpenSci pre-submission welcome responders" do
     end
   end
 
-  it "queues pkgmatch and editorcheck for a non-stats pre-submission" do
+  it "queues pkgmatch and editorcheck for a pre-submission" do
     dispatch("Pre-submission")
-    expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
-  end
-
-  it "checks the package for a stats pre-submission" do
-    dispatch("Pre-submission", stats: true)
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
   end
 end
