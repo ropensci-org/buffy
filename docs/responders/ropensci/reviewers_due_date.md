@@ -3,7 +3,7 @@ ROpenSci :: Reviewers & due date
 
 This responder can be used to add/remove a user to/from the reviewers list in the body of the issue. It also sets a due date for the review and updates that info in the body of the issue and in the reply comment. This responder will also update Airtable adding entries to the reviewers and reviews tables, and creating if still not present entries in the packages and authors tables.
 Allows [labeling](../../labeling), that will take effect when the second reviewer is assigned.
-When the second or a later reviewer is assigned, it also adds the authors and reviewers to the Slack invites Airtable log (see [how emails are found](update_slack_invites)).
+When the second or a later reviewer is assigned, it also adds the authors and reviewers to the `slack-invites` Airtable table (see [how emails are found](update_slack_invites)).
 
 ## Listens to
 

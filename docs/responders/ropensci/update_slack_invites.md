@@ -1,7 +1,8 @@
 ROpenSci :: Update Slack invites
 ================================
 
-This responder adds missing author and reviewer entries to the Slack invites Airtable log.
+This responder adds missing author and reviewer entries to the `slack-invites` table of the Airtable base set by `airtable_base_id`.
+The bot's comments call this table the "Slack invites log".
 It is meant for retrying after the bot reports a failed update, and for completing older issues.
 Entries that already exist for the package with an email are skipped.
 Entries that exist without an email get one if it can now be found.
@@ -20,8 +21,8 @@ For each person, the bot uses the first email it finds:
 
 ## Comment
 
-The bot comments listing the people with a new email in the log, without pinging them.
-It pings the people still without an email, asking them to email `info@ropensci.org`.
+The bot comments listing the people with a new email in the table, without pinging them.
+It pings the people still without an email, with an email to copy and send to `info@ropensci.org` if they want an invite.
 They are pinged again each time the update runs until their entry has an email.
 The bot does not know who is already in the rOpenSci Slack workspace, so the comment can also list or ping existing members.
 If Airtable fails, the bot pings `@ropensci/admin` and suggests running this command.
