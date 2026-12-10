@@ -550,7 +550,7 @@ describe Ropensci::AirtableWorker do
       end
 
       def set_slack_invites_params(author: nil, reviewers: [], author_others: [])
-        @worker.params = OpenStruct.new(author:, reviewers:, author_others:, package_name: "TestPackage")
+        @worker.params = OpenStruct.new(author:, reviewers:, author_others:, package_name: "TestPackage: Testing Things", r_universe_package_name: "TestPackage")
       end
 
       def stub_r_universe_success

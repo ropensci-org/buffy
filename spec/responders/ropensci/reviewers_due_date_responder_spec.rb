@@ -426,7 +426,7 @@ describe Ropensci::ReviewersDueDateResponder do
     end
 
     it "should create an AirtableWorker job to add entries to slack_invites" do
-      expected_custom_params = { "reviewers" => ["rev1", "rev2"], "author" => "author", "author_others" => ["other"], "package_name" => "Bioinfo package" }
+      expected_custom_params = { "reviewers" => ["rev1", "rev2"], "author" => "author", "author_others" => ["other"], "package_name" => "Bioinfo package", "r_universe_package_name" => "Bioinfo package" }
 
       issue_body = "...Package: <!--package-name--><!--end-package-name--> ..." +
                    ".. First author: <!--author1-->@author<!--end-author1--> ..." +
@@ -439,6 +439,18 @@ describe Ropensci::ReviewersDueDateResponder do
                                                                        expected_custom_params)
 
       @responder.airtable_slack_invites(["@rev1", "rev2"])
+    end
+
+    describe "#r_universe_package_name" do
+      it "should use the Package field of the pasted DESCRIPTION" do
+        allow(@responder).to receive(:issue_body).and_return("Paste the DESCRIPTION:\r\n```\r\nPackage: bioinfo.pkg\r\nTitle: Bioinfo Things\r\n```")
+        expect(@responder.r_universe_package_name("bioinfo: Bioinfo Things")).to eq("bioinfo.pkg")
+      end
+
+      it "should use the title part before the colon without a DESCRIPTION" do
+        allow(@responder).to receive(:issue_body).and_return("No description here")
+        expect(@responder.r_universe_package_name("bioinfo: Bioinfo Things")).to eq("bioinfo")
+      end
     end
   end
 

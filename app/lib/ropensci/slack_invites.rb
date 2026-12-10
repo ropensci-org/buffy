@@ -12,7 +12,12 @@ module Ropensci
       Ropensci::AirtableWorker.perform_async("slack_invites",
                                              serializable(params),
                                              serializable(locals),
-                                             { "reviewers" => all_reviewers, "author" => user_login(author1), "author_others" => author_others, "package_name" => package_name })
+                                             { "reviewers" => all_reviewers, "author" => user_login(author1), "author_others" => author_others, "package_name" => package_name, "r_universe_package_name" => r_universe_package_name(package_name) })
+    end
+
+    # From the pasted DESCRIPTION, else from a "pkgname: Title" title
+    def r_universe_package_name(package_name)
+      issue_body[/^Package:[ \t]*([A-Za-z0-9.]+)/, 1] || package_name.split(":").first.to_s.strip
     end
 
     def list_of_reviewers

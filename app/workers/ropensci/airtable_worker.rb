@@ -335,7 +335,7 @@ module Ropensci
     def r_universe_package_metadata
       return @r_universe_package_metadata if defined?(@r_universe_package_metadata)
 
-      url = "#{R_UNIVERSE_PACKAGES_API_URL}/#{URI.encode_www_form_component(params.package_name)}"
+      url = "#{R_UNIVERSE_PACKAGES_API_URL}/#{URI.encode_www_form_component(params.r_universe_package_name)}"
       @r_universe_package_metadata = begin
         r_universe_connection = Faraday.new(request: { timeout: R_UNIVERSE_TIMEOUT_SECONDS }) do |connection|
           connection.request :retry, max: 3, interval: 1, backoff_factor: 2,

@@ -19,6 +19,8 @@ For each person, the bot uses the first email it finds:
 4. For authors, the email of a package author on r-universe whose name is very similar to the GitHub profile name.
    That r-universe name is saved in the `name-for-email-beware` column so it can be checked before sending the invite.
 
+On r-universe, the package is found by the `Package:` field of the DESCRIPTION pasted in the issue, else by the issue title before `:`.
+
 ## Comment
 
 The bot comments listing the people with a new email in the table, without pinging them.
