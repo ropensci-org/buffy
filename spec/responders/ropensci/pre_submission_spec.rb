@@ -46,7 +46,6 @@ describe "rOpenSci pre-submission welcome responders" do
 
   it "checks the package for a stats pre-submission" do
     dispatch("Pre-submission", stats: true)
-
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
   end
 end
