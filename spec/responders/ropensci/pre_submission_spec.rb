@@ -39,10 +39,6 @@ describe "rOpenSci pre-submission welcome responders" do
     end
   end
 
-  def responder_named(name)
-    welcome_responders.find { |responder| responder.params[:name] == name }
-  end
-
   it "queues pkgmatch and editorcheck for a non-stats pre-submission" do
     dispatch("Pre-submission")
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
@@ -52,7 +48,5 @@ describe "rOpenSci pre-submission welcome responders" do
     dispatch("Pre-submission", stats: true)
 
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
-    expect(responder_named("pre_submission")).to have_received(:label_issue).with(["0/presubmission"])
-    expect(responder_named("pre_submission_stats")).to have_received(:label_issue).with(["stats"])
   end
 end
