@@ -192,11 +192,14 @@ module Ropensci
       invited_with_email, invited_without_email = invites_to_announce.partition { |_gh_user, email| email }
       names_with_email = invited_with_email.map { |gh_user, _email| name_and_login_without_mention(gh_user) }.join(", ")
       mentions_without_email = invited_without_email.map { |gh_user, _email| "@#{gh_user.login}" }.join(" ")
+      github_identities_without_email = invited_without_email.map { |gh_user, _email| name_and_login_for_email(gh_user) }
       respond_template "slack_invites.md",
                        invited_names_with_email: names_with_email,
                        mentions_without_email: mentions_without_email,
+                       github_identities_without_email: github_identities_without_email,
                        airtable_failed: airtable_failed,
-                       bot_name: context.bot_name
+                       bot_name: context.bot_name,
+                       issue_url: issue_url
     end
 
     def clear_assignments
@@ -359,6 +362,10 @@ module Ropensci
 
     def name_and_login_without_mention(gh_user)
       blank_text?(gh_user.name) ? gh_user.login : "#{gh_user.name} (#{gh_user.login})"
+    end
+
+    def name_and_login_for_email(gh_user)
+      blank_text?(gh_user.name) ? gh_user.login : "#{gh_user.name}, #{gh_user.login}"
     end
 
     def blank_text?(value) = value.to_s.strip.empty?

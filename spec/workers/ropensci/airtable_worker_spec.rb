@@ -357,6 +357,14 @@ describe Ropensci::AirtableWorker do
       disable_github_calls_for(@worker)
     end
 
+    def missing_email_comment(login, name)
+      "@#{login}: we could not find an email address for you. If you would like to be invited to the rOpenSci Slack workspace, please send the email below to `info@ropensci.org`.\n\n" +
+        "```\nSubject: rOpenSci Slack invitation request\n\n" +
+        "Hello,\nI am #{name}, #{login} on GitHub.\n" +
+        "I would like to be invited to the rOpenSci Slack workspace following https://github.com/testing/new_package/issues/33.\n" +
+        "Please send the invitation to this email address.\n```\n\n"
+    end
+
     describe "updates slack-invites Airtable" do
       let(:slack_invites_table) { double(create: true, all: []) }
       let(:expected_params) { {package: "TestPackage", date: Date.today.strftime("%Y-%m-%d")} }
@@ -498,7 +506,7 @@ describe Ropensci::AirtableWorker do
         allow(@worker).to receive(:email_and_matched_name_from_r_universe).and_return([nil, nil])
         expect(existing_invite).to_not receive(:save)
         expect(slack_invites_table).to_not receive(:create)
-        expected_comment = "@author1: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.\n\n" +
+        expected_comment = missing_email_comment("author1", "Author One") +
                            "More about the rOpenSci community: https://contributing.ropensci.org\n"
         expect(@worker).to receive(:respond).with(expected_comment)
         @worker.slack_invites
@@ -582,7 +590,7 @@ describe Ropensci::AirtableWorker do
         stub_r_universe_success
         set_slack_invites_params(author_others: ["other1"])
         expect(slack_invites_table).to receive(:create).with(hash_including(email: nil))
-        expected_comment = "@other1: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.\n\n" +
+        expected_comment = missing_email_comment("other1", "Completely Different") +
                            "More about the rOpenSci community: https://contributing.ropensci.org\n"
         expect(@worker).to receive(:respond).with(expected_comment)
         @worker.slack_invites

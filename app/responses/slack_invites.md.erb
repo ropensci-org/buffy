@@ -4,8 +4,19 @@ Invites are sent about weekly, most often on Fridays.
 
 <% end -%>
 <% unless mentions_without_email.empty? -%>
-<%= mentions_without_email %>: we could not find an email address for you. Please email `info@ropensci.org` with the email address where you want to receive the Slack invitation.
+<%= mentions_without_email %>: we could not find an email address for you. If you would like to be invited to the rOpenSci Slack workspace, please send the email below to `info@ropensci.org`.
 
+<% github_identities_without_email.each do |github_identity| -%>
+```
+Subject: rOpenSci Slack invitation request
+
+Hello,
+I am <%= github_identity %> on GitHub.
+I would like to be invited to the rOpenSci Slack workspace following <%= issue_url %>.
+Please send the invitation to this email address.
+```
+
+<% end -%>
 <% end -%>
 <% if airtable_failed -%>
 @ropensci/admin: updating the Slack invites log failed. Please run `@<%= bot_name %> update slack invites` to try again.
