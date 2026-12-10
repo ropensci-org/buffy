@@ -43,7 +43,7 @@ describe "rOpenSci pre-submission welcome responders" do
     welcome_responders.find { |responder| responder.params[:name] == name }
   end
 
-  it "checks the package but not srr for a standard pre-submission" do
+  it "queues pkgmatch and editorcheck for a non-stats pre-submission" do
     dispatch("Pre-submission")
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
   end

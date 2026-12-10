@@ -66,8 +66,8 @@ buffy:
                 query_params:
                   secret: <%= ENV['PKGCHECK_TOKEN'] %>
                 data_from_issue:
-                  - repo
                   - repourl
+                  - repo
                   - issue_id
                 silent: true
             - editorcheck:
