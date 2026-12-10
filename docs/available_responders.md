@@ -56,4 +56,5 @@ Buffy includes a list of Responders that can be used by configuring them in the 
    responders/ropensci/submit_review
    responders/ropensci/submit_author_response
    responders/ropensci/on_hold
+   responders/ropensci/update_slack_invites
 ```
