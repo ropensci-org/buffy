@@ -29,7 +29,7 @@ use_existing_issue <- function(context, number) {
 }
 
 submission_body <- function(context) {
-  template <- read_github_file(context$repo, ".github/ISSUE_TEMPLATE/A-submit-software-for-review.md")
+  template <- read_github_file(context$repo, ".github/ISSUE_TEMPLATE/F-submit-statistical-software-for-review.md")
   description <- read_github_file(context$package_repo, "DESCRIPTION")
   version <- sub("^Version:\\s*", "", grep("^Version:", strsplit(description, "\n")[[1]], value = TRUE)[1])
 
@@ -37,6 +37,7 @@ submission_body <- function(context) {
   body <- replace_field(body, "author1", paste0("@", context$user))
   body <- replace_field(body, "author-others", "")
   body <- replace_field(body, "repourl", context$package_url)
+  body <- replace_field(body, "statsgrade", "bronze")
   body <- sub("Submitting Author Name:[^\n]*", paste("Submitting Author Name:", context$user, "(smoke test)"), body)
   body <- sub("Version submitted:[^\n]*", paste("Version submitted:", version), body)
   insert_after(body, "Paste the full DESCRIPTION[^\n]*\n\\s*```\n", paste0(trimws(description, "right"), "\n"))
