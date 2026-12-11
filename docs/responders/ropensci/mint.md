@@ -16,6 +16,7 @@ Where \<grade\> must be a valid value. For example:
 ## Requirements
 
 The responder will read the value of _submission-type_ in the body of the issue, for it to work this value must equal _stats_, then it will update (or add) the value of the _statsgrade_ in the body of the issue.
+It adds no grade label: badges read _statsgrade_ and _statsversion_ from the body of the issue.
 
 ## Settings key
 

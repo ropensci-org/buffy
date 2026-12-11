@@ -136,7 +136,6 @@ buffy:
     ropensci_finalize_transfer:
     ropensci_mint:
       only: editors
-      label_version: v0.3
     ropensci_reviewers:
       only:
         - editors

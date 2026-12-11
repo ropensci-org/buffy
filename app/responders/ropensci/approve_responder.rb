@@ -35,11 +35,12 @@ module Ropensci
       submission_type = read_value_from_body("submission-type").downcase
       if submission_type == "stats"
         statsgrade = read_value_from_body("statsgrade").downcase
-        if ["bronze", "silver", "gold"].include?(statsgrade)
-          Ropensci::StatsGradesWorker.perform_async("label", serializable(locals), { "stats_badge_url" => params[:stats_badge_url] })
-        else
+        unless ["bronze", "silver", "gold"].include?(statsgrade)
           respond("Please add a grade (#{Ropensci::MintResponder::VALID_METAL_VALUES.join("/")}) before approval.")
           return false
+        end
+        if read_value_from_body("statsversion").empty?
+          respond("Please add a 'Standards version:' line (`<!--statsversion-->X.Y<!--end-statsversion-->`) to the opening comment, otherwise the badge won't show.")
         end
       end
       true

@@ -114,27 +114,28 @@ describe Ropensci::ApproveResponder do
         @issue_body = "... <!--submission-type-->stats<!--end-submission-type--> ..."
       end
 
-      it "should add statsgrade label" do
+      it "should approve with a valid statsgrade" do
         @issue_body += "... <!--statsgrade-->silver<!--end-statsgrade--> ..."
         allow(@responder).to receive(:issue_body).and_return(@issue_body)
         expect(@responder).to_not receive(:respond).with("Please add a grade (bronze/silver/gold) before approval.")
-        expect(Ropensci::StatsGradesWorker).to receive(:perform_async).
-                                                 with("label",
-                                                      @responder.locals,
-                                                      { "stats_badge_url" => nil})
+        expect(@responder).to receive(:close_issue)
 
         @responder.process_message(@msg)
       end
 
-      it "should pass stats_badge_url param if present" do
+      it "should remind about missing statsversion and still approve" do
         @issue_body += "... <!--statsgrade-->silver<!--end-statsgrade--> ..."
         allow(@responder).to receive(:issue_body).and_return(@issue_body)
-        @responder.params[:stats_badge_url] = "http://ropensci.test/stats_badges:8000"
-        expect(@responder).to_not receive(:respond).with("Please add a grade (bronze/silver/gold) before approval.")
-        expect(Ropensci::StatsGradesWorker).to receive(:perform_async).
-                                                 with("label",
-                                                      @responder.locals,
-                                                      { "stats_badge_url" => "http://ropensci.test/stats_badges:8000"})
+        expect(@responder).to receive(:respond).with("Please add a 'Standards version:' line (`<!--statsversion-->X.Y<!--end-statsversion-->`) to the opening comment, otherwise the badge won't show.")
+        expect(@responder).to receive(:close_issue)
+
+        @responder.process_message(@msg)
+      end
+
+      it "should not remind about statsversion if present" do
+        @issue_body += "... <!--statsgrade-->silver<!--end-statsgrade--> <!--statsversion-->0.2<!--end-statsversion--> ..."
+        allow(@responder).to receive(:issue_body).and_return(@issue_body)
+        expect(@responder).to_not receive(:respond).with(/statsversion/)
 
         @responder.process_message(@msg)
       end

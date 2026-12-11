@@ -10,7 +10,7 @@ It performs a series of tasks:
 - Can reply with a [template](../../using_templates)
 - Allows [labeling](../../labeling)
 - Closes the issue
-- If the submission-type is `stats` it checks if stasgrade is present and if so adds the proper label
+- If the submission-type is `stats` it checks that `statsgrade` is valid, and reminds editors if `statsversion` is missing
 
 ## Listens to
 
@@ -22,11 +22,13 @@ It performs a series of tasks:
 
 The _package-name_ must be specified in the command, otherwise an error message will be sent as reply.
 
-If the _submission-type_ of the issue is _stats_, then for the responder to work there must be a valid value for a _statsgrade_ variable (marked with HTML comments) in the body of the issue:
+If the _submission-type_ of the issue is _stats_, approval requires a valid _statsgrade_ value (bronze/silver/gold) in the body of the issue.
+If _statsversion_ is missing, the responder posts a reminder but still approves.
+Badges read both values:
 
 ```html
-# the responder will add the label: '6/approved-silver'
 <!--statsgrade-->silver<!--end-statsgrade-->
+<!--statsversion-->0.2<!--end-statsversion-->
 ```
 
 ## Settings key
@@ -41,18 +43,6 @@ For the **Airtable** connection to work two parameters must be present in the `e
   env:
     airtable_api_key: <%= ENV['AIRTABLE_API_KEY'] %>
     airtable_base_id: <%= ENV['AIRTABLE_BASE_ID'] %>
-...
-```
-
-For labeling the approved `stats` submissions an external service is used to get the proper versioned label.
-The url for the external service is by default: `https://reviewbot.ropensci.org/stats_badge`. This value can be changed using the optional `:stats_badge_url` param:
-
-```yaml
-...
-  responders:
-    ropensci_approve:
-      only: editors
-      stats_badge_url: https://test.ropensci:3030
 ...
 ```
 
