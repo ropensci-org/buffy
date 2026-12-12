@@ -54,9 +54,11 @@ See `?test_buffy` for all arguments.
 
 ## Side effects
 
-- **Airtable**: reviewer commands, `seeking reviewers`, `submit review` and `submit response` write to production.
+- **Airtable**: reviewer commands, `seeking reviewers`, `submit review`, `submit response` and `update slack invites` write to production.
   `test_buffy()` snapshots your rows first.
   After each step that writes to Airtable, it deletes what the step created and restores your `current_assignment`.
+- **update slack invites**: only run fully by members of the ropensci `admin` team; for others, the run checks that the bot refuses.
+  The `slack-invites` rows it creates are deleted right away, before the weekly invites are sent.
 - **ping editors**: roreviewapi only emails admins for the test repository.
 - **Team commands**: If `team_commands = TRUE`, `invite me to` and `approve` create a `ropensci/riem-smoke-test` team and add you to it.
   The run tries to delete it (needs org owner rights).
@@ -92,7 +94,8 @@ Step IDs:
 `seeking-reviewers`, `seeking-reviewers:label`, `seeking-reviewers:unlabel`,
 `assign-reviewer`, `assign-reviewer:form`, `assign-reviewer:field`, `assign-reviewer:due-date`,
 `set-due-date`, `remove-reviewer`, `remove-reviewer:field`,
-`add-reviewer`, `add-reviewer:form`, `submit-review`, `submit-response`,
+`add-reviewer`, `add-reviewer:form`, `submit-review`,
+`update-slack-invites`, `update-slack-invites:comment`, `submit-response`,
 `approve`, `approve:label`, `approve:closed`, `team-cleanup`,
 `out-of-scope`, `out-of-scope:label`.
 
