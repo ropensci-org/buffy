@@ -55,11 +55,9 @@ buffy:
                 template_file: goodpractice.md
       - pre_submission:
           if:
-            value_matches:
-              submission-type: "Pre-submission|pre-envio"
+            labels:
+              - "0/presubmission"
           message: "Thanks for your pre-submission to rOpenSci, our editors will reply soon."
-          add_labels:
-            - "0/presubmission"
           external_service:
             - pkgmatch:
                 url: https://reviewbot.ropensci.org/pkgmatch
@@ -83,8 +81,8 @@ buffy:
                 template_file: goodpractice.md
       - pre_submission_stats:
           if:
-            value_matches:
-              submission-type: "Pre-submission|pre-envio"
+            labels:
+              - "0/presubmission"
             body: "\\[x\\]\\s(Bayesian|Dimensionality|Machine|Regression|Exploratory|Spatial|Time|Probability)"
           add_labels:
             - "stats"

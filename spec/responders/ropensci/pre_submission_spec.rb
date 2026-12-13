@@ -27,6 +27,7 @@ describe "rOpenSci pre-submission welcome responders" do
                              issue_author: "contributor",
                              issue_title: "A package",
                              issue_body: issue_body,
+                             issue_labels: [{"name" => "0/presubmission"}],
                              repo: "ropensci/software-review",
                              sender: "contributor")
 
