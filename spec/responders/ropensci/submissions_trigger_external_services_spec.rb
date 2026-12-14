@@ -1,6 +1,6 @@
 require_relative "../../spec_helper.rb"
 
-describe "rOpenSci pre-submission welcome responders" do
+describe "Submissions trigger external services" do
   def production_config
     path = File.expand_path("../../../config/settings-production.yml", __dir__)
     yaml = YAML.load(ERB.new(File.read(path)).result)
@@ -16,7 +16,7 @@ describe "rOpenSci pre-submission welcome responders" do
     ExternalServiceWorker.jobs.map { |job| job.fetch("args").first.fetch("name") }
   end
 
-  def dispatch(submission_type)
+  def dispatch(submission_type, labels: [{"name" => "0/presubmission"}])
     issue_body = <<~BODY
       <!--submission-type-->#{submission_type}<!--end-submission-type-->
       <!--repourl-->https://github.com/U-Shift/GTFShift/tree/ropensci-software-review<!--end-repourl-->
@@ -27,7 +27,7 @@ describe "rOpenSci pre-submission welcome responders" do
                              issue_author: "contributor",
                              issue_title: "A package",
                              issue_body: issue_body,
-                             issue_labels: [{"name" => "0/presubmission"}],
+                             issue_labels: labels,
                              repo: "ropensci/software-review",
                              sender: "contributor")
 
@@ -39,6 +39,11 @@ describe "rOpenSci pre-submission welcome responders" do
 
   it "queues pkgmatch and editorcheck for a pre-submission" do
     dispatch("Pre-submission")
+    expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
+  end
+
+  it "queues pkgmatch and editorcheck for a Portuguese standard submission" do
+    dispatch("Padrão", labels: [])
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
   end
 end
