@@ -7,6 +7,7 @@ buffy:
     airtable_base_id: <%= ENV['AIRTABLE_BASE_ID'] %>
   teams:
     editors: 2376878
+    admin: 6758643
     empty: 4475893
     software-review-testing: 4476094
   responders:
@@ -54,26 +55,34 @@ buffy:
                 template_file: goodpractice.md
       - pre_submission:
           if:
-            value_matches:
-              submission-type: "Pre-submission|pre-envio"
+            labels:
+              - "0/presubmission"
           message: "Thanks for your pre-submission to rOpenSci, our editors will reply soon."
-          add_labels:
-            - "0/presubmission"
           external_service:
-            name: pkgmatch
-            url: https://reviewbot.ropensci.org/pkgmatch
-            method: get
-            query_params:
-              secret: <%= ENV['PKGCHECK_TOKEN'] %>
-            data_from_issue:
-              - repourl
-              - repo
-              - issue_id
-            silent: true
+            - pkgmatch:
+                url: https://reviewbot.ropensci.org/pkgmatch
+                method: get
+                query_params:
+                  secret: <%= ENV['PKGCHECK_TOKEN'] %>
+                data_from_issue:
+                  - repourl
+                  - repo
+                  - issue_id
+                silent: true
+            - editorcheck:
+                url: https://reviewbot.ropensci.org/editorcheck
+                method: get
+                query_params:
+                  secret: <%= ENV['PKGCHECK_TOKEN'] %>
+                data_from_issue:
+                  - repo
+                  - repourl
+                  - issue_id
+                template_file: goodpractice.md
       - pre_submission_stats:
           if:
-            value_matches:
-              submission-type: "Pre-submission|pre-envio"
+            labels:
+              - "0/presubmission"
             body: "\\[x\\]\\s(Bayesian|Dimensionality|Machine|Regression|Exploratory|Spatial|Time|Probability)"
           add_labels:
             - "stats"
@@ -173,6 +182,8 @@ buffy:
     ropensci_on_hold:
       only: editors
       on_hold_days: 90
+    ropensci_update_slack_invites:
+      only: admin
     remove_editor:
       only:
         - editors

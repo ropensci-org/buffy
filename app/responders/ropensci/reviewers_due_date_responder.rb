@@ -1,7 +1,10 @@
 require_relative '../../lib/responder'
+require_relative '../../lib/ropensci/slack_invites'
 
 module Ropensci
   class ReviewersDueDateResponder < Responder
+
+    include Ropensci::SlackInvites
 
     keyname :ropensci_reviewers
 
@@ -42,10 +45,8 @@ module Ropensci
         add_collaborator(reviewer) if add_as_collaborator?(reviewer)
         add_assignee(reviewer) if add_as_assignee?(reviewer)
         airtable_add_reviewer
-        if new_list.size == 2
-          process_labeling
-          airtable_slack_invites(new_list)
-        end
+        process_labeling if new_list.size == 2
+        airtable_slack_invites(new_list) if new_list.size >= 2
         set_reminder
         airtable_package_and_authors
       end
@@ -79,20 +80,6 @@ module Ropensci
       Ropensci::AirtableWorker.perform_async("remove_reviewer", serializable(params), serializable(locals), { "reviewer" => reviewer })
     end
 
-    def airtable_slack_invites(all_reviewers)
-      all_reviewers = all_reviewers.map {|r| user_login(r)}
-      author1 = read_value_from_body("author1")
-      author1 = context.issue_author if author1.empty?
-      author_others = read_value_from_body("author-others").split(",").map(&:strip) - [""]
-      author_others = author_others.map {|a| user_login(a)}
-      package_name = read_value_from_body("package-name")
-      package_name = context.issue_title if package_name.empty?
-      Ropensci::AirtableWorker.perform_async("slack_invites",
-                                             serializable(params),
-                                             serializable(locals),
-                                             { "reviewers" => all_reviewers, "author" => user_login(author1), "author_others" => author_others, "package_name" => package_name })
-    end
-
     def airtable_package_and_authors
       author1 = user_login(read_value_from_body("author1"))
       author_others = read_value_from_body("author-others").split(",").map(&:strip) - [""]
@@ -119,10 +106,6 @@ module Ropensci
 
     def reviewer
       @reviewer
-    end
-
-    def list_of_reviewers
-      @list_of_reviewers ||= read_value_from_body("reviewers-list").split(",").map(&:strip)-[no_reviewer_text]
     end
 
     def list_of_due_dates
@@ -181,10 +164,6 @@ module Ropensci
 
     def add_as_assignee?(value)
       username?(value) && params[:add_as_assignee] == true
-    end
-
-    def no_reviewer_text
-      params[:no_reviewer_text] || 'TBD'
     end
 
     def default_description

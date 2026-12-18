@@ -21,8 +21,7 @@ check_prerequisites <- function(user, repo, airtable) {
   if (identical(user, bot_login)) {
     cli::cli_abort("You are logged in as {.val {bot_login}}, whose commands are ignored. Log in as yourself.")
   }
-  editor_membership <- sprintf("/orgs/ropensci/teams/editors/memberships/%s", user)
-  is_editor <- tryCatch(identical(gh::gh(editor_membership)$state, "active"), error = function(e) FALSE)
+  is_editor <- is_team_member("editors", user)
   if (is_editor) {
     cli::cli_alert_success("{.val {user}} is a ropensci editor.")
   } else {
@@ -43,4 +42,9 @@ check_prerequisites <- function(user, repo, airtable) {
     )
   }
   invisible(is_editor && length(missing_templates) == 0)
+}
+
+is_team_member <- function(team, user) {
+  membership <- sprintf("/orgs/ropensci/teams/%s/memberships/%s", team, user)
+  tryCatch(identical(gh::gh(membership)$state, "active"), error = function(e) FALSE)
 }
