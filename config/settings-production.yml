@@ -83,9 +83,20 @@ buffy:
           if:
             labels:
               - "0/presubmission"
-            body: "\\[x\\]\\s(Bayesian|Dimensionality|Machine|Regression|Exploratory|Spatial|Time|Probability)"
+            body: "\\[x\\]\\s(Bayesian|Dimensionality|Machine|Regression|Exploratory|Spatial|Time|Probability|Rutinas|Rotinas|Reducción|Redução|Aprendizaje|Aprendizado|Regresión|Regressão|Análisis|Análise|Distribuciones|Distribuições)"
           add_labels:
             - "stats"
+          external_service:
+            name: srrcheck
+            url: https://reviewbot.ropensci.org/srrcheck
+            method: get
+            query_params:
+              secret: <%= ENV['PKGCHECK_TOKEN'] %>
+            data_from_issue:
+              - repo
+              - repourl
+              - issue_id
+            silent: true
       - submission_stats:
           if:
             value_matches:
