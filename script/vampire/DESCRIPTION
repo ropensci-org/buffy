@@ -1,6 +1,6 @@
 Package: vampire
 Title: Smoke Tests for the rOpenSci Review Bot
-Version: 0.0.1
+Version: 0.0.1.9000
 Authors@R:
     person("Maëlle", "Salmon", , "maelle@ropensci.org", role = c("aut", "cre"))
 Description: Runs the rOpenSci review bot commands on a test submission,
@@ -21,4 +21,4 @@ Imports:
 Remotes:
     bergant/airtabler
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.1.9000
+Config/roxygen2/version: 8.1.2
