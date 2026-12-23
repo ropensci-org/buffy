@@ -1,8 +1,14 @@
 post_report <- function(test) {
-  results <- test$results %||% data.frame(
-    step = character(), check = character(), expected = character(), status = character(),
-    seconds = numeric(), link = character(), last_reply = character()
-  )
+  results <- test$results %||%
+    data.frame(
+      step = character(),
+      check = character(),
+      expected = character(),
+      status = character(),
+      seconds = numeric(),
+      link = character(),
+      last_reply = character()
+    )
   body <- c(
     report_header(test, results),
     report_steps(results),
@@ -18,7 +24,11 @@ markdown_cell <- function(x) {
 }
 
 minutes_seconds <- function(seconds) {
-  sprintf("%d min %d s", as.integer(seconds %/% 60), as.integer(round(seconds %% 60)))
+  sprintf(
+    "%d min %d s",
+    as.integer(seconds %/% 60),
+    as.integer(round(seconds %% 60))
+  )
 }
 
 on_off <- function(x) if (isTRUE(x)) "on" else "off"
@@ -26,8 +36,12 @@ on_off <- function(x) if (isTRUE(x)) "on" else "off"
 report_header <- function(test, results) {
   context <- test$context
   result <- if (test_passed(test)) "PASS" else "FAIL"
-  if (test$stopped_after_help) result <- "FAIL (stopped after help)"
-  if (!is.null(test$aborted)) result <- paste0("FAIL (aborted: ", test$aborted, ")")
+  if (test$stopped_after_help) {
+    result <- "FAIL (stopped after help)"
+  }
+  if (!is.null(test$aborted)) {
+    result <- paste0("FAIL (aborted: ", test$aborted, ")")
+  }
   c(
     "# Buffy smoke test report",
     "",
@@ -39,25 +53,57 @@ report_header <- function(test, results) {
       sum(startsWith(results$status, "TIMEOUT (pkgcheck)")),
       sum(startsWith(results$status, "SKIPPED"))
     ),
-    sprintf("- **Started:** %s", format(context$started_at, "%Y-%m-%d %H:%M:%S %Z")),
-    sprintf("- **Duration:** %s", minutes_seconds(seconds_since(context$started_at))),
+    sprintf(
+      "- **Started:** %s",
+      format(context$started_at, "%Y-%m-%d %H:%M:%S %Z")
+    ),
+    sprintf(
+      "- **Duration:** %s",
+      minutes_seconds(seconds_since(context$started_at))
+    ),
     sprintf("- **Run by:** @%s", context$user),
-    sprintf("- **Issue:** [%s#%s](%s) (%s)", context$repo, context$issue, context$issue_url, context$title),
+    sprintf(
+      "- **Issue:** [%s#%s](%s) (%s)",
+      context$repo,
+      context$issue,
+      context$issue_url,
+      context$title
+    ),
     sprintf("- **Package:** %s", context$package_url),
-    sprintf("- **Buffy:** `origin/ropensci` at `%s`, local `HEAD` at `%s`", git_commit("origin/ropensci"), git_commit("HEAD")),
+    sprintf(
+      "- **Buffy:** `origin/ropensci` at `%s`, local `HEAD` at `%s`",
+      git_commit("origin/ropensci"),
+      git_commit("HEAD")
+    ),
     sprintf(
       "- **Options:** reply timeout %ss, pkgcheck timeout %ss, airtable %s, team commands %s, keep open %s",
-      context$reply_timeout, context$pkgcheck_timeout, on_off(context$airtable),
-      on_off(context$team_commands), on_off(context$keep_open)
+      context$reply_timeout,
+      context$pkgcheck_timeout,
+      on_off(context$airtable),
+      on_off(context$team_commands),
+      on_off(context$keep_open)
     ),
-    if (length(context$force_failure) > 0) sprintf("- **Forced failures:** %s", paste(context$force_failure, collapse = ", ")),
+    if (length(context$force_failure) > 0) {
+      sprintf(
+        "- **Forced failures:** %s",
+        paste(context$force_failure, collapse = ", ")
+      )
+    },
     ""
   )
 }
 
 report_steps <- function(results) {
-  status <- ifelse(is_failure(results$status), paste0("**", results$status, "**"), results$status)
-  expected <- ifelse(nzchar(results$expected), paste0("`", markdown_cell(results$expected), "`"), "")
+  status <- ifelse(
+    is_failure(results$status),
+    paste0("**", results$status, "**"),
+    results$status
+  )
+  expected <- ifelse(
+    nzchar(results$expected),
+    paste0("`", markdown_cell(results$expected), "`"),
+    ""
+  )
   link <- ifelse(is.na(results$link), "", sprintf("[link](%s)", results$link))
   c(
     "## Steps",
@@ -66,7 +112,12 @@ report_steps <- function(results) {
     "|---|---|---|---|---|---|",
     sprintf(
       "| `%s` | `%s` | %s | %s | %s | %s |",
-      results$step, markdown_cell(results$check), expected, status, results$seconds, link
+      results$step,
+      markdown_cell(results$check),
+      expected,
+      status,
+      results$seconds,
+      link
     ),
     ""
   )
@@ -77,28 +128,31 @@ report_failures <- function(results) {
   if (nrow(failures) == 0) {
     return(character())
   }
-  details <- purrr::pmap(failures, \(step, check, expected, status, link, last_reply, ...) {
-    c(
-      sprintf("### `%s`: %s", step, status),
-      "",
-      sprintf("Command or check: `%s`", check),
-      "",
-      sprintf("Expected: `%s`", markdown_cell(expected)),
-      "",
-      if (is.na(last_reply)) {
-        "No bot reply was received after the command."
-      } else {
-        c(
-          sprintf("Last bot reply after the command ([link](%s)):", link),
-          "",
-          "````",
-          utils::head(strsplit(last_reply, "\n")[[1]], 40),
-          "````"
-        )
-      },
-      ""
-    )
-  })
+  details <- purrr::pmap(
+    failures,
+    \(step, check, expected, status, link, last_reply, ...) {
+      c(
+        sprintf("### `%s`: %s", step, status),
+        "",
+        sprintf("Command or check: `%s`", check),
+        "",
+        sprintf("Expected: `%s`", markdown_cell(expected)),
+        "",
+        if (is.na(last_reply)) {
+          "No bot reply was received after the command."
+        } else {
+          c(
+            sprintf("Last bot reply after the command ([link](%s)):", link),
+            "",
+            "````",
+            utils::head(strsplit(last_reply, "\n")[[1]], 40),
+            "````"
+          )
+        },
+        ""
+      )
+    }
+  )
   c("## Failures", "", unlist(details))
 }
 
@@ -109,8 +163,18 @@ report_pkgcheck <- function(results) {
   } else {
     ifelse(
       pkgcheck$status == "PASS",
-      sprintf("- `%s`: results arrived after %s ([link](%s))", pkgcheck$step, minutes_seconds(pkgcheck$seconds), pkgcheck$link),
-      sprintf("- `%s`: **%s** after %s", pkgcheck$step, pkgcheck$status, minutes_seconds(pkgcheck$seconds))
+      sprintf(
+        "- `%s`: results arrived after %s ([link](%s))",
+        pkgcheck$step,
+        minutes_seconds(pkgcheck$seconds),
+        pkgcheck$link
+      ),
+      sprintf(
+        "- `%s`: **%s** after %s",
+        pkgcheck$step,
+        pkgcheck$status,
+        minutes_seconds(pkgcheck$seconds)
+      )
     )
   }
   c("## pkgcheck", "", lines, "")
@@ -131,8 +195,13 @@ report_airtable <- function(test) {
       "|---|---|---|---|---|---|---|",
       sprintf(
         "| `%s` | %s | `%s` | %s | %s | %s | %s |",
-        records$step, records$table, records$id, records$change, records$action,
-        markdown_cell(records$result), markdown_cell(records$details)
+        records$step,
+        records$table,
+        records$id,
+        records$change,
+        records$action,
+        markdown_cell(records$result),
+        markdown_cell(records$details)
       )
     )
   }

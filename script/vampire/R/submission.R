@@ -9,7 +9,11 @@ open_submission <- function(context) {
     sprintf("POST /repos/%s/issues", context$repo),
     title = context$title,
     body = submission_body(context),
-    labels = if (isTRUE(context$presubmission)) list("0/presubmission") else NULL
+    labels = if (isTRUE(context$presubmission)) {
+      list("0/presubmission")
+    } else {
+      NULL
+    }
   )
   context$issue <- issue$number
   context$issue_url <- issue$html_url
@@ -25,7 +29,9 @@ use_existing_issue <- function(context, number) {
   context$issue_url <- issue$html_url
   context$title <- issue$title
   context$opened_at <- Sys.time()
-  cli::cli_alert_warning("Reusing {.url {context$issue_url}}: steps can fail if the issue isn't fresh")
+  cli::cli_alert_warning(
+    "Reusing {.url {context$issue_url}}: steps can fail if the issue isn't fresh"
+  )
   context
 }
 
@@ -35,17 +41,36 @@ submission_body <- function(context) {
   } else {
     "A-submit-software-for-review.md"
   }
-  template <- read_github_file(context$repo, file.path(".github/ISSUE_TEMPLATE", template_file))
+  template <- read_github_file(
+    context$repo,
+    file.path(".github/ISSUE_TEMPLATE", template_file)
+  )
   description <- read_github_file(context$package_repo, "DESCRIPTION")
-  version <- sub("^Version:\\s*", "", grep("^Version:", strsplit(description, "\n")[[1]], value = TRUE)[1])
+  version <- sub(
+    "^Version:\\s*",
+    "",
+    grep("^Version:", strsplit(description, "\n")[[1]], value = TRUE)[1]
+  )
 
   body <- sub("(?s)^---\n.*?\n---\n", "", template, perl = TRUE)
   body <- replace_field(body, "author1", paste0("@", context$user))
   body <- replace_field(body, "author-others", "")
   body <- replace_field(body, "repourl", context$package_url)
-  body <- sub("Submitting Author Name:[^\n]*", paste("Submitting Author Name:", context$user, "(smoke test)"), body)
-  body <- sub("Version submitted:[^\n]*", paste("Version submitted:", version), body)
-  insert_after(body, "Paste the full DESCRIPTION[^\n]*\n\\s*```\n", paste0(trimws(description, "right"), "\n"))
+  body <- sub(
+    "Submitting Author Name:[^\n]*",
+    paste("Submitting Author Name:", context$user, "(smoke test)"),
+    body
+  )
+  body <- sub(
+    "Version submitted:[^\n]*",
+    paste("Version submitted:", version),
+    body
+  )
+  insert_after(
+    body,
+    "Paste the full DESCRIPTION[^\n]*\n\\s*```\n",
+    paste0(trimws(description, "right"), "\n")
+  )
 }
 
 replace_field <- function(body, field, value) {
@@ -68,7 +93,12 @@ insert_after <- function(text, pattern, insertion) {
 
 git_commit <- function(ref) {
   commit <- tryCatch(
-    suppressWarnings(system2("git", c("rev-parse", "--short", ref), stdout = TRUE, stderr = FALSE)),
+    suppressWarnings(system2(
+      "git",
+      c("rev-parse", "--short", ref),
+      stdout = TRUE,
+      stderr = FALSE
+    )),
     error = function(e) character()
   )
   if (length(commit) == 1) commit else "unknown"

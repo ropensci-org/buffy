@@ -26,13 +26,26 @@ github_file_exists <- function(repo, path) {
 }
 
 get_comments <- function(context) {
-  comments <- gh::gh(issue_endpoint(context, "/comments"), per_page = 100, .limit = Inf, .progress = FALSE)
-  purrr::list_rbind(purrr::map(comments, \(comment) data.frame(
-    id = comment$id,
-    user = comment$user$login,
-    body = comment$body %||% "",
-    url = comment$html_url
-  ))) %||% data.frame(id = numeric(), user = character(), body = character(), url = character())
+  comments <- gh::gh(
+    issue_endpoint(context, "/comments"),
+    per_page = 100,
+    .limit = Inf,
+    .progress = FALSE
+  )
+  purrr::list_rbind(purrr::map(comments, \(comment) {
+    data.frame(
+      id = comment$id,
+      user = comment$user$login,
+      body = comment$body %||% "",
+      url = comment$html_url
+    )
+  })) %||%
+    data.frame(
+      id = numeric(),
+      user = character(),
+      body = character(),
+      url = character()
+    )
 }
 
 bot_replies_after <- function(comments, after_id) {
@@ -41,7 +54,11 @@ bot_replies_after <- function(comments, after_id) {
 
 find_bot_reply <- function(comments, pattern, after_id) {
   replies <- bot_replies_after(comments, after_id)
-  matching <- replies[grepl(pattern, replies$body, ignore.case = TRUE, perl = TRUE), , drop = FALSE]
+  matching <- replies[
+    grepl(pattern, replies$body, ignore.case = TRUE, perl = TRUE),
+    ,
+    drop = FALSE
+  ]
   if (nrow(matching) == 0) NULL else matching[1, ]
 }
 
@@ -62,7 +79,10 @@ wait_for_bot_reply <- function(context, pattern, after_id, timeout) {
 }
 
 post_comment <- function(context, body) {
-  comment <- gh::gh(paste("POST", issue_endpoint(context, "/comments")), body = body)
+  comment <- gh::gh(
+    paste("POST", issue_endpoint(context, "/comments")),
+    body = body
+  )
   list(id = comment$id, url = comment$html_url)
 }
 
@@ -88,7 +108,9 @@ issue_labels <- function(issue) {
 
 issue_field <- function(issue, field) {
   pattern <- sprintf("(?s)<!--%s-->(.*?)<!--end-%s-->", field, field)
-  match <- regmatches(issue$body, regexec(pattern, issue$body, perl = TRUE))[[1]]
+  match <- regmatches(issue$body, regexec(pattern, issue$body, perl = TRUE))[[
+    1
+  ]]
   if (length(match) < 2) "" else trimws(match[2])
 }
 
@@ -97,7 +119,9 @@ has_label <- function(label) function(issue) label %in% issue_labels(issue)
 lacks_label <- function(label) function(issue) !label %in% issue_labels(issue)
 
 field_matches <- function(field, pattern) {
-  function(issue) grepl(pattern, issue_field(issue, field), ignore.case = TRUE, perl = TRUE)
+  function(issue) {
+    grepl(pattern, issue_field(issue, field), ignore.case = TRUE, perl = TRUE)
+  }
 }
 
 is_closed <- function(issue) identical(issue$state, "closed")
