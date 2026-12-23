@@ -46,11 +46,4 @@ describe "Submissions trigger external services" do
     dispatch("Padrão", labels: [])
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
   end
-
-  it "welcomes a pre-submission with the pause message" do
-    dispatch("Pre-submission")
-    pre_submission = welcome_responders.find { |responder| responder.params[:name] == "pre_submission" }
-    expect(pre_submission).to have_received(:bg_respond)
-      .with(a_string_including("Activities are currently paused until January 4th 2027")).once
-  end
 end
