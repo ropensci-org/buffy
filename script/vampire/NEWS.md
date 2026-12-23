@@ -1,4 +1,3 @@
 # vampire (development version)
 
-* Start tracking changes in NEWS.md.
-
+* `test_buffy()` gains the argument `presubmission` (#165).

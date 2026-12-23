@@ -9,6 +9,7 @@ test_buffy(
   team_commands = FALSE,
   repo = "ropenscilabs/statistical-software-review",
   package_repo = "ropensci/riem",
+  presubmission = FALSE,
   issue = NULL,
   reply_timeout = 120,
   pkgcheck_timeout = 3600,
@@ -26,6 +27,8 @@ then tries to delete.}
 \item{repo}{Test repository.}
 
 \item{package_repo}{Repository of the package to submit.}
+
+\item{presubmission}{Open a pre-submission?}
 
 \item{issue}{Number of an existing issue to reuse instead of opening one.}
 
