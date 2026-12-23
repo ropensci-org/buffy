@@ -21,4 +21,4 @@ Imports:
 Remotes:
     bergant/airtabler
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.1.9000
+Config/roxygen2/version: 8.1.2
