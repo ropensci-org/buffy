@@ -12,6 +12,7 @@
 #'   then tries to delete.
 #' @param repo Test repository.
 #' @param package_repo Repository of the package to submit.
+#' @param presubmission Open a pre-submission?
 #' @param issue Number of an existing issue to reuse instead of opening one.
 #' @param reply_timeout Seconds to wait for each bot reply.
 #' @param pkgcheck_timeout Seconds to wait for pkgcheck results.
@@ -25,6 +26,7 @@ test_buffy <- function(
   team_commands = FALSE,
   repo = "ropenscilabs/statistical-software-review",
   package_repo = "ropensci/riem",
+  presubmission = FALSE,
   issue = NULL,
   reply_timeout = 120,
   pkgcheck_timeout = 3600,
@@ -37,6 +39,7 @@ test_buffy <- function(
     repo = repo,
     package_repo = package_repo,
     package_name = basename(package_repo),
+    presubmission = presubmission,
     package_url = paste0("https://github.com/", package_repo),
     reply_timeout = reply_timeout,
     pkgcheck_timeout = pkgcheck_timeout,

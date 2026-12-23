@@ -8,7 +8,8 @@ open_submission <- function(context) {
   issue <- gh::gh(
     sprintf("POST /repos/%s/issues", context$repo),
     title = context$title,
-    body = submission_body(context)
+    body = submission_body(context),
+    labels = if (isTRUE(context$presubmission)) list("0/presubmission") else NULL
   )
   context$issue <- issue$number
   context$issue_url <- issue$html_url
@@ -29,7 +30,12 @@ use_existing_issue <- function(context, number) {
 }
 
 submission_body <- function(context) {
-  template <- read_github_file(context$repo, ".github/ISSUE_TEMPLATE/A-submit-software-for-review.md")
+  template_file <- if (isTRUE(context$presubmission)) {
+    "B-submit-a-presubmission-inquiry.md"
+  } else {
+    "A-submit-software-for-review.md"
+  }
+  template <- read_github_file(context$repo, file.path(".github/ISSUE_TEMPLATE", template_file))
   description <- read_github_file(context$package_repo, "DESCRIPTION")
   version <- sub("^Version:\\s*", "", grep("^Version:", strsplit(description, "\n")[[1]], value = TRUE)[1])
 
