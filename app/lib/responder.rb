@@ -253,7 +253,9 @@ class Responder
 
   # Add labels if :add_labels is present in the responder' settings
   def process_adding_labels
-    label_issue(labels_to_add) unless labels_to_add.empty?
+    return if labels_to_add.empty?
+    return if (Array(params[:add_labels_unless_labeled]) & issue_labels).any?
+    label_issue(labels_to_add)
   end
 
   # Remove labels if :remove_labels is present in the responder' settings
