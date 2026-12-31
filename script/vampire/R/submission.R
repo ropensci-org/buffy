@@ -37,12 +37,12 @@ use_existing_issue <- function(context, number) {
 
 submission_body <- function(context) {
   template_file <- if (isTRUE(context$presubmission)) {
-    "B-submit-a-presubmission-inquiry.md"
+    "E-proponer-software-para-revision.md"
   } else {
     "A-submit-software-for-review.md"
   }
   template <- read_github_file(
-    context$repo,
+    "ropensci/software-review",
     file.path(".github/ISSUE_TEMPLATE", template_file)
   )
   description <- read_github_file(context$package_repo, "DESCRIPTION")
@@ -66,9 +66,15 @@ submission_body <- function(context) {
     paste("Version submitted:", version),
     body
   )
+  body <- sub(
+    "- [ ] Análisis Espacial (Spatial Analyses)",
+    "- [x] Análisis Espacial (Spatial Analyses)",
+    body,
+    fixed = TRUE
+  )
   insert_after(
     body,
-    "Paste the full DESCRIPTION[^\n]*\n\\s*```\n",
+    "(Paste the full|Pega el archivo) DESCRIPTION[^\n]*\n\\s*```\n",
     paste0(trimws(description, "right"), "\n")
   )
 }
