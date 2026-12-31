@@ -177,6 +177,12 @@ buffy:
         - editors
       add_labels:
         - 1/editor-checks
+      add_labels_unless_labeled:
+        - 2/seeking-reviewer(s)
+        - 3/reviewer(s)-assigned
+        - 4/review(s)-in-awaiting-changes
+        - 5/awaiting-reviewer(s)-response
+        - 6/approved
       remove_labels:
         - 0/editorial-team-prep
         - editors-pinged

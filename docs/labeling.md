@@ -5,11 +5,12 @@ Several Buffy responders allow labeling. A responder allowing labeling means tha
 
 ## Settings
 
-Responders allowing labeling will accept in their settings two keys:
+Responders allowing labeling will accept these keys in their settings:
 
 ```eval_rst
 :add_labels: an optional Array of labels to add
 :remove_labels: an optional Array of labels to remove
+:add_labels_unless_labeled: an optional Array of labels; if the issue already has any of them, the responder doesn't add the :add_labels
 ```
 
 **Example:**
@@ -25,6 +26,26 @@ Responders allowing labeling will accept in their settings two keys:
 ...
 ```
 If the example responder is successful the `review-finished` and `recommend publication` labels will be added and the `pending-review` label will be removed from the issue.
+
+To keep a responder from adding a label that belongs to an earlier stage, list the later stages in `add_labels_unless_labeled`:
+
+```yaml
+...
+  responders:
+    assign_editor:
+      add_labels:
+        - 1/editor-checks
+      add_labels_unless_labeled:
+        - 2/seeking-reviewer(s)
+        - 3/reviewer(s)-assigned
+        - 4/review(s)-in-awaiting-changes
+        - 5/awaiting-reviewer(s)-response
+        - 6/approved
+      remove_labels:
+        - 0/editorial-team-prep
+...
+```
+Assigning an editor adds `1/editor-checks`, unless the issue already has a label from `2/seeking-reviewer(s)` to `6/approved`. `0/editorial-team-prep` is removed either way.
 
 ## Responders listening to Add/Remove actions
 
