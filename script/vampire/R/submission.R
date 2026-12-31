@@ -66,6 +66,12 @@ submission_body <- function(context) {
     paste("Version submitted:", version),
     body
   )
+  body <- sub(
+    "- [ ] Spatial Analyses",
+    "- [x] Spatial Analyses",
+    body,
+    fixed = TRUE
+  )
   insert_after(
     body,
     "Paste the full DESCRIPTION[^\n]*\n\\s*```\n",
