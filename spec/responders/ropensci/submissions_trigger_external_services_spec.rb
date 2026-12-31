@@ -16,10 +16,18 @@ describe "Submissions trigger external services" do
     ExternalServiceWorker.jobs.map { |job| job.fetch("args").first.fetch("name") }
   end
 
-  def dispatch(submission_type, labels: [{"name" => "0/presubmission"}])
+  def queued_service_locals(name)
+    ExternalServiceWorker.jobs
+      .map { |job| job.fetch("args") }
+      .find { |service, _locals| service.fetch("name") == name }
+      &.last
+  end
+
+  def dispatch(submission_type, labels: [{"name" => "0/presubmission"}], checked_category: nil)
     issue_body = <<~BODY
       <!--submission-type-->#{submission_type}<!--end-submission-type-->
       <!--repourl-->https://github.com/U-Shift/GTFShift/tree/ropensci-software-review<!--end-repourl-->
+      #{"- [x] #{checked_category}" if checked_category}
     BODY
 
     context = OpenStruct.new(event_action: "issues.opened",
@@ -40,6 +48,22 @@ describe "Submissions trigger external services" do
   it "queues pkgmatch and editorcheck for a pre-submission" do
     dispatch("Pre-submission")
     expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck")
+  end
+
+  it "queues srrcheck for a stats pre-submission" do
+    dispatch("Pre-submission", checked_category: "Spatial Analyses")
+
+    expect(queued_service_names).to contain_exactly("pkgmatch", "editorcheck", "srrcheck")
+    expect(queued_service_locals("srrcheck")).to include(
+      "repo" => "ropensci/software-review",
+      "repourl" => "https://github.com/U-Shift/GTFShift/tree/ropensci-software-review",
+      "issue_id" => 143
+    )
+  end
+
+  it "queues srrcheck for a non-English stats pre-submission" do
+    dispatch("pre-envio", checked_category: "Análisis Espacial (Spatial Analyses)")
+    expect(queued_service_names).to include("srrcheck")
   end
 
   it "queues pkgmatch and editorcheck for a Portuguese standard submission" do
